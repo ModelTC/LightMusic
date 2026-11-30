@@ -9,7 +9,7 @@ request:
   transpose: auto
   style: "pop rock, electric guitar, acoustic drums, melodic bass, expressive solo lead vocal"
   seed: 42
-  steps: 30
+  steps: 30  # Seed-VC only; YingMusic=100, SoulX=32, Vevo2=32 are fixed.
   gpu: "0"
   review: false
 modules:
@@ -20,5 +20,5 @@ modules:
   03_style_generation:
     memory_budget_gib: 64
   05_voice_conversion:
-    backend: seed_vc
+    backend: seed_vc  # Also: yingmusic_svc, soulx_singer_svc, vevo2.
     mode: zero_shot

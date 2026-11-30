@@ -11,3 +11,12 @@
 [submodule "third_party/rvc"]
 	path = third_party/rvc
 	url = https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI.git
+[submodule "third_party/YingMusic-SVC"]
+	path = third_party/YingMusic-SVC
+	url = https://github.com/GiantAILab/YingMusic-SVC.git
+[submodule "third_party/SoulX-Singer"]
+	path = third_party/SoulX-Singer
+	url = https://github.com/Soul-AILab/SoulX-Singer.git
+[submodule "third_party/Amphion"]
+	path = third_party/Amphion
+	url = https://github.com/open-mmlab/Amphion.git

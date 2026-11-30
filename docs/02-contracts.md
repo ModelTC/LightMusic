@@ -1,8 +1,8 @@
 # 当前输入输出契约
 
-任务 YAML/JSON 顶层使用 `request` 和 `modules`。`request` 包含 song、lyrics、reference、style、name、seed、steps、gpu、reference_start、reference_duration、transpose、review；未知字段会报错。配置与 CLI 的具体用法见 [USAGE](../USAGE.md)。
+任务 YAML/JSON 顶层使用 `request` 和 `modules`。`request` 包含 song、lyrics、reference、style、name、seed、steps、gpu、reference_start、reference_duration、transpose、arrangement、review；未知字段会报错。配置与 CLI 的具体用法见 [USAGE](../USAGE.md)。
 
-示例：`configs/tasks/chuan_yue_shu_guang_huang_qi_shan_seedvc_20261029.yaml`。各模块默认值在 `configs/modules/`，同时由 `modules/*.py` 检查。
+公开模板：[新编曲](../configs/examples/cover.yaml)、[原编曲原调](../configs/examples/cover_original.yaml)。各模块默认值在 `configs/modules/`，同时由 `modules/*.py` 检查。
 
 | 记录 | 实际作用 |
 |---|---|
@@ -22,9 +22,12 @@
 
 - 00 原曲与原曲转谱属于 original 时间线；参考片段独立。
 - 02 调整谱面；03 生成后可能改变时长和演唱细节。
-- 04–11 使用 generated 时间线。05 以保持源人声音高和时长为目标并独立记录验收；06 对可读取音频进行对齐与混音，验收不通过时保留输出并标记待复核。
-- 最终 WAV 为 48 kHz、立体声、24-bit；MP3 为 192 kbps。评审分轨为同长 48 kHz 立体声浮点音频。
+- 04–11 使用所选 arrangement 的时间线；generated 使用 03 结果，original 使用原编曲，跳过 03。05 以保持源人声音高和时长为目标并独立记录验收；06 对可读取音频进行对齐与混音，验收不通过时保留输出并标记待复核。
+- 最终 WAV 为 48 kHz、立体声、24-bit；MP3 默认 192 kbps，06 配置支持 128/160/192/224/256/320 kbps。评审分轨为同长 48 kHz 立体声浮点音频。
+- Seed-VC/YingMusic 输出 44.1 kHz 单声道干声，SoulX/Vevo2 输出 24 kHz 单声道干声；06 负责统一采样率、对齐和混音。
 - RVC 保存原生 48 kHz 人声，另输出 44.1 kHz converted.wav 交给 06。
+
+05 通用输出为 `converted.wav` 与 `conversion.json`。四种零样本后端使用任务参考，不需要人物 `voice.json`；steps、seed、输入/模型哈希及兼容信息记录在转换审计中。
 
 `voice.json` schema_version=1，保存 backend、voice_id、version、权重/配置/验证记录的相对路径与哈希。RVC 另含训练集索引与来源清单。加载时检查对应后端、架构和文件身份；不会启动训练或自动替换不匹配权重。
 

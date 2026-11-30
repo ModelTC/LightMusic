@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 OPERATIONS = {
+    'convert_vevo2': ('vevo2', 'convert', False),
     'transcribe': ('sheetsage', 'transcribe', False),
     'transcribe_final': ('sheetsage', 'transcribe', False),
     'cover': ('yue', 'cover', False),
@@ -16,6 +17,8 @@ OPERATIONS = {
     'convert_rvc': ('rvc', 'convert', True),
     'convert_fish': ('fish_diffusion', 'convert', True),
     'convert': ('seed_vc', 'convert', False),
+    'convert_soulx': ('soulx_singer_svc', 'convert', False),
+    'convert_yingmusic': ('yingmusic_svc', 'convert', False),
     'convert_candidates': ('voice_candidates', 'generate', True),
     'pitch': ('rmvpe', 'pitch', False),
     'review_stems': ('review_stems', 'separate_review', True),

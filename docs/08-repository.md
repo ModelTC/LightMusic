@@ -6,7 +6,7 @@
 
 仓库为 [ModelTC/LightMusic](https://github.com/ModelTC/LightMusic)，默认开发分支为 `main`，由原 `v2.0` 分支改名而来；项目版本号仍为 `v2.0`。更名前的旧 `main` 保存在 `archive/main-before-v2.0-20261127`。
 
-主入口 [README.md](../README.md) 为英文，[README_CN.md](../README_CN.md) 为中文。本文档中的服务器示例统一使用 `/mnt/devoversea_afs_2/liuhongda/LightMusic`；其他机器以实际克隆位置为准。
+主入口 [README.md](../README.md) 为英文，[README_CN.md](../README_CN.md) 为中文。新使用示例按项目根目录的相对路径编写；个人输入与机器配置放在 `configs/local/`。
 
 项目名称更新不更改 Python 包 `music_cover`、CLI 入口 `scripts/run_baseline.sh` 或既有运行编号。历史运行日志、模型导出包与 installed 环境快照保留原始字节和哈希；不要用全文替换重写已封存的验收证据。迁移后的运行状态通过项目路径解析器读取。
 
@@ -15,6 +15,7 @@
 | 内容 | 策略 |
 |---|---|
 | 源码、测试、公开模板和使用文档 | 审阅后提交 |
+| 新后端资产锁、下载器、兼容层和测试 | 与对应入口和指南一起提交；只提交清单，不提交权重或专用依赖目录 |
 | 原生 LoRA 补丁与 manifest | 随主仓库提交；子模块保持固定 gitlink |
 | 新本地配置 | configs/local，已忽略 |
 | 权重、录音、切片、训练 checkpoint、音频结果 | 不提交 |
@@ -31,6 +32,14 @@ python3 scripts/setup/apply_seed_vc_lora.py
 python3 scripts/setup/apply_seed_vc_lora.py --check
 ```
 
+新增零样本子模块按需初始化：
+
+```bash
+git submodule update --init third_party/YingMusic-SVC third_party/SoulX-Singer third_party/Amphion
+```
+
+上述目录以固定 gitlink 发布；父仓库不包含上游全部文件。YingMusic 运行时产生的 `__pycache__`、Vevo2 专用安装目录及模型文件属于本地运行资产。资产锁中的源码哈希、子模块 commit 和兼容层应一并审阅。跨目录调用和公开示例见 [零样本总览](29_zero_shot_backends.md)。
+
 LoRA 修改由 patches/seed-vc-lora-v1 可复现安装，不把本地改过的子模块目录当作已经发布。Fish 使用自己的固定源码下载/补丁流程。不要 update --remote 或通过强制 reset 覆盖工作区。
 
 ## 数据保留与迁移
@@ -43,4 +52,10 @@ LoRA 修改由 patches/seed-vc-lora-v1 可复现安装，不把本地改过的�
 
 ## 自动检查的范围
 
-GitHub 轻量工作流只做源码、配置、文档链接、LoRA 工作流单元测试和发布内容检查。服务器还运行完整 CPU 回归。模型加载、真实训练、05→06 音频与试听属于另外的授权验收，不由 CI 成绩代替。
+GitHub 轻量工作流只做源码、配置、文档链接、LoRA 工作流、三种新增零样本后端的轻量契约、部分主唱/混音回归和发布内容检查。服务器还运行完整 CPU 回归。模型加载、真实训练、05→06 音频与试听属于另外的授权验收，不由 CI 成绩代替。
+
+## 后续 GitHub 提交的范围
+
+当前模型接入作为未发布变更一起准备：主仓库入口与调度、三个后端的适配器/资产锁/下载器/测试、固定 gitlink、README 与使用/验证文档。保留历史运行身份和既有改动；不通过 `git add .` 把实验资料混进源码。
+
+`check_project.py` 检查工作树；`check_release.py --staged` 检查实际暂存字节，`--tracked` 检查整个索引。尚未暂存的 Vevo2 文件不会自动被后者覆盖，因此准备阶段需明确候选文件清单；可用独立临时索引检查完整候选内容，同时保持用户真实索引不变。提交、push、tag 与 Release 分开操作，版本号不因文档整理自动递增。详见 [贡献指南](../CONTRIBUTING.md)。

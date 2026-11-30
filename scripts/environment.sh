@@ -3,6 +3,10 @@
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 export MUSIC_COVER_BASE_PREFIX="${PROJECT_ROOT}/envs/base"
 export PATH="${MUSIC_COVER_BASE_PREFIX}/bin:${PATH}"
+# Optional project-local audio tools provide Rubber Band R3 and the FFmpeg filter.
+if [[ -x "${PROJECT_ROOT}/envs/audio-tools/bin/ffmpeg" && -x "${PROJECT_ROOT}/envs/audio-tools/bin/rubberband" ]]; then
+  export PATH="${PROJECT_ROOT}/envs/audio-tools/bin:${PATH}"
+fi
 export PYTHONPATH="${PROJECT_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
 export PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1
 export XDG_CACHE_HOME="${PROJECT_ROOT}/cache/xdg"

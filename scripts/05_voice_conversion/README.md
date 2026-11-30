@@ -1,18 +1,22 @@
 # 05_voice_conversion · 转换目标音色
 
-Seed-VC、SVC、RVC、Fish 的推理、微调训练及候选评估直接使用已有 base：`envs/base/bin/python`，不调用 `envs/seed-vc`。
-依赖与环境快照见[环境说明](../../docs/03-environment.md)；不要安装上游整套 requirements 或改动其它模型的基础依赖。
+本节点共七种后端、九条路线，使用现有 `envs/base/bin/python`。输入为 04 的主唱；输出干声交给 06，与保留的伴唱和乐器混合。默认后端仍是 Seed-VC V1。
 
-默认及本页原有命令为 Seed-VC；新增 SVC 歌手模型路线见文末及 [独立入口](so_vits_svc/README.md)。
-用 Seed-VC 将生成歌曲的人声转换为参考录音的目标音色。默认保留零样本模式，并新增独立的微调模型入口。
+| 后端 | 入口 | 模式 / 步数 |
+|---|---|---|
+| Seed-VC V1 | `zero_shot/run.sh`、`finetuned/run.sh`、`lora/run.sh` | 零样本 / 全量微调 / LoRA；默认 30 步 |
+| YingMusic-SVC | `yingmusic_svc/run.sh` | 零样本，固定 100 步 |
+| SoulX-Singer-SVC | `soulx_singer_svc/run.sh` | 零样本，固定 32 步 / CFG 3 |
+| Vevo2 FM-only | `vevo2/run.sh` | 零样本，固定 32 步 / CFG 1 |
+| so-vits-svc | `so_vits_svc/run.sh` | 人物模型，finetuned |
+| RVC | `rvc/run.sh` | 人物模型和索引，finetuned |
+| Fish Diffusion | `fish_diffusion/run.sh` | 人物模型，finetuned |
 
-- 零样本：`bash scripts/05_voice_conversion/zero_shot/run.sh --run runs/lhd_test_modular`。
-- 微调推理：`bash scripts/05_voice_conversion/finetuned/run.sh --run runs/lhd_test_modular --voice-profile models/voices/sun_yanzi/seed_vc/smoke_v001/voice.json`。
-- 训练、验证、导出：见 [音色微调手册](../../docs/13_voice_adaptation.md)。微调推理入口不会触发训练。
+依赖与兼容约定见 [环境说明](../../docs/03-environment.md) 和 [零样本总览](../../docs/29_zero_shot_backends.md)。训练与导出见 [音色训练手册](../../docs/13_voice_adaptation.md) 和 [LoRA 手册](../../docs/25_seedvc_lora_manual.md)；推理入口不会隐式训练。
 
 ## 使用示例
 
-以下示例统一使用“孙燕姿参考音色＋秋意浓＋Synthwave / Dance-pop”，运行目录为 `runs/qiu_yi_nong_modular_test`。各模块使用同一个 `--run`，串联同一首歌曲的中间产物。
+以下以已完成 00–04 的 `runs/my_cover_v001` 为例；各模块使用同一个 `--run`，输入素材由任务配置提供。
 
 前置条件：同一个运行目录中，下列直接依赖及其上游已成功完成，且产物和参数仍有效：[00_prepare](../00_prepare/README.md)、[04_vocal_separation](../04_vocal_separation/README.md)。
 
@@ -23,14 +27,14 @@ Seed-VC、SVC、RVC、Fish 的推理、微调训练及候选评估直接使用�
 source scripts/environment.sh
 
 bash scripts/05_voice_conversion/run.sh \
-  --run runs/qiu_yi_nong_modular_test
+  --run runs/my_cover_v001
 ```
 
 示例继承 steps=30、seed=42。02 决定目标调，03 按谱生成或由 04 对原编曲分轨移调；本模块保持 Seed-VC 半音偏移为 0，关闭其自动 F0 移调。输出在 06 中再与伴奏对齐。
 
 ## 读取哪些输入
 
-以下路径相对于 `runs/qiu_yi_nong_modular_test/stages/`。以各模块首次成功尝试 `attempt_001` 为例；重跑后，程序按运行状态和成功清单自动读取匹配的 attempt，无需手动传文件路径。
+以下路径相对于 `runs/my_cover_v001/stages/`。以各模块首次成功尝试 `attempt_001` 为例；重跑后，程序按运行状态和成功清单自动读取匹配的 attempt，无需手动传文件路径。
 
 | 上游模块 | 中间产物路径 | 本模块用途 |
 | --- | --- | --- |
@@ -39,13 +43,13 @@ bash scripts/05_voice_conversion/run.sh \
 
 ## 本模块输出
 
-首次执行的输出目录：`runs/qiu_yi_nong_modular_test/stages/05_voice_conversion/attempt_001/artifacts/`。
+首次执行的输出目录：`runs/my_cover_v001/stages/05_voice_conversion/attempt_001/artifacts/`。
 
 | 文件 / 目录 | 内容及下游用途 |
 | --- | --- |
 | `conversion.json` | 模式、音色版本、模型与输入哈希、推理参数 |
 | `converted.wav` | 转换后人声；供 06 对齐和混音 |
-| `source_mono.wav` | 实际送入换声模型的 44.1 kHz 单声道人声 |
+| `source_mono.wav` | 实际送入换声模型的单声道人声；Vevo2/SoulX 为 24 kHz，Seed-VC/YingMusic 为 44.1 kHz |
 
 ## 查看记录与重跑
 
@@ -56,7 +60,7 @@ bash scripts/05_voice_conversion/run.sh \
 本模块完成后，如需从这里继续到最终交付，在同一项目根目录执行：
 
 ```bash
-bash scripts/run_baseline.sh --run runs/qiu_yi_nong_modular_test --from 05_voice_conversion
+bash scripts/run_baseline.sh --run runs/my_cover_v001 --from 05_voice_conversion
 ```
 
 总入口先校验并复用有效的本模块及上游结果，再执行后续阶段。
@@ -99,3 +103,16 @@ bash scripts/05_voice_conversion/rvc/run.sh \
 ## Seed-VC V1 LoRA
 
 LoRA 训练、导入已有 adapter、验证、导出及 05 → 06 推理见 [LoRA 使用说明](lora/README.md)。模式为 `seed_vc + lora`，训练不会由歌曲推理隐式触发。
+
+
+## YingMusic-SVC 零样本
+
+使用 `bash scripts/05_voice_conversion/yingmusic_svc/run.sh --run runs/my_song`。采用官方 100 步、单候选、任务参考，复用 base 环境；不加载 Seed-VC adapter，不额外自动移调。部署与完整验证见 [YingMusic-SVC 指南](../../docs/26_yingmusic_svc.md)。
+
+## SoulX-Singer-SVC 零样本
+
+使用 `bash scripts/05_voice_conversion/soulx_singer_svc/run.sh --run runs/my_song`。复用 base 环境，官方 32 步 / CFG 3，原生 24 kHz 单声道干声；06 保留原伴唱与伴奏。兼容层、权重校验和全流程命令见 [指南](../../docs/27_soulx_singer_svc.md)。
+
+## Vevo2 FM-only
+
+使用 `bash scripts/05_voice_conversion/vevo2/run.sh --run runs/my_cover_vevo2_v001 --gpu 0`。复用 base、官方 32 步，24 kHz 单声道输入输出；只转换主唱，保留伴唱。部署、补丁和分段约定见 [指南](../../docs/28_vevo2_svc.md)。

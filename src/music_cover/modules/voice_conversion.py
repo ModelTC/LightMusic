@@ -3,9 +3,9 @@ from ..common.io import write_json
 from ..voice_candidates import candidate_seeds
 from ..voice import resolve_voice
 ID = '05_voice_conversion'
-CONTRACT_VERSION = 5
+CONTRACT_VERSION = 8
 DEFAULTS = {'timeout_seconds': 10800, 'backend': 'seed_vc', 'mode': 'zero_shot', 'voice_profile': None, 'reference_policy': 'task', 'candidate_count': 3, 'candidate_seeds': None, 'svc': {}, 'rvc': {}, 'fish': {}}
-CODE = ['audio.py', 'voice.py', 'lora.py', 'voice_weights.py', 'voice_candidates.py', 'common/voice_profiles.py', 'common/voice_paths.py', 'backends/seed_vc.py', 'backends/cli.py', 'backends/seed_vc_runtime.py', 'backends/voice_candidates.py', 'backends/voice_metrics.py', 'voice_alignment.py', 'pitch_selection.py', 'pitch_validation.py', 'svc.py', 'backends/so_vits_svc.py', 'backends/svc_contentvec.py', 'rvc.py', 'backends/rvc.py', 'fish.py', 'backends/fish_diffusion.py']
+CODE = ['vevo2.py', 'backends/vevo2.py', 'backends/vevo2_compat.py', 'soulx.py', 'backends/soulx_singer_svc.py', 'backends/soulx_compat.py', 'yingmusic.py', 'backends/yingmusic_svc.py', 'audio.py', 'voice.py', 'lora.py', 'voice_weights.py', 'voice_candidates.py', 'common/voice_profiles.py', 'common/voice_paths.py', 'backends/seed_vc.py', 'backends/cli.py', 'backends/seed_vc_runtime.py', 'backends/voice_candidates.py', 'backends/voice_metrics.py', 'voice_alignment.py', 'pitch_selection.py', 'pitch_validation.py', 'svc.py', 'backends/so_vits_svc.py', 'backends/svc_contentvec.py', 'rvc.py', 'backends/rvc.py', 'fish.py', 'backends/fish_diffusion.py']
 TIMELINE = {'*': '{arrangement}_before_alignment'}
 def backends(r, c): return [c.get('backend', 'seed_vc')] + (['voice_metrics'] if c.get('mode') in {'finetuned', 'lora'} else [])
 def requires(r): return ['00_prepare', '04_vocal_separation']
@@ -30,7 +30,9 @@ def inputs(ctx):
 
 def params(r, c):
     c = {**DEFAULTS, **c}
-    if c['backend'] not in {'seed_vc', 'so_vits_svc', 'rvc', 'fish_diffusion'}: raise ValueError('Unsupported voice backend')
+    if c['backend'] not in {'seed_vc', 'so_vits_svc', 'rvc', 'fish_diffusion', 'yingmusic_svc', 'soulx_singer_svc', 'vevo2'}: raise ValueError('Unsupported voice backend')
+    if c['backend'] in {'yingmusic_svc', 'soulx_singer_svc', 'vevo2'} and c['mode'] != 'zero_shot':
+        raise ValueError(c['backend'] + ' requires zero_shot mode')
     if c['backend'] == 'fish_diffusion':
         from ..fish import validate_settings
         if c['mode'] != 'finetuned': raise ValueError('fish_diffusion requires finetuned mode')
@@ -59,11 +61,15 @@ def params(r, c):
         c.update(voice_profile=None, candidate_count=1, candidate_seeds=[r['seed']])
     else:
         c['candidate_seeds'] = candidate_seeds(r['seed'], c['candidate_count'], c['candidate_seeds'])
-    return {**c, 'steps': r['steps'] if c['backend'] == 'seed_vc' else None, 'seed': r['seed'], 'semitones': 0, 'auto_f0': False}
+    from ..yingmusic import OFFICIAL_STEPS
+    from ..soulx import OFFICIAL_STEPS as SOULX_STEPS
+    from ..vevo2 import OFFICIAL_STEPS as VEVO2_STEPS
+    steps = VEVO2_STEPS if c['backend'] == 'vevo2' else SOULX_STEPS if c['backend'] == 'soulx_singer_svc' else OFFICIAL_STEPS if c['backend'] == 'yingmusic_svc' else (r['steps'] if c['backend'] == 'seed_vc' else None)
+    return {**c, 'steps': steps, 'seed': r['seed'], 'semitones': 0, 'auto_f0': False}
 
 
 def run(ctx, out, i, p):
-    decode(i['vocals'], out / 'source_mono.wav', rate=44100, channels=1)
+    decode(i['vocals'], out / 'source_mono.wav', rate=24000 if p['backend'] in {'soulx_singer_svc', 'vevo2'} else 44100, channels=1)
     if p['mode'] in {'finetuned', 'lora'}:
         request = {**p, 'source': str(out / 'source_mono.wav'), 'reference': str(i['reference']), 'voice_profile': str(i['profile'])}
         if 'task_reference' in i: request['task_reference_sha256'] = sha256(i['task_reference'])
@@ -71,5 +77,6 @@ def run(ctx, out, i, p):
         ctx.execute('seed-vc', 'convert_candidates', out, '--request', out / 'candidate_request.json')
         return {'converted': out / 'converted.wav', 'conversion': out / 'conversion.json', 'candidate_report': out / 'candidates.json'}
     extra = ['--voice-mode', p['mode']]
-    ctx.execute('seed-vc', 'convert', out, '--input', out / 'source_mono.wav', '--reference', i['reference'], '--steps', p['steps'], '--seed', p['seed'], *extra)
+    operation = 'convert_vevo2' if p['backend'] == 'vevo2' else 'convert_soulx' if p['backend'] == 'soulx_singer_svc' else 'convert_yingmusic' if p['backend'] == 'yingmusic_svc' else 'convert'
+    ctx.execute('base', operation, out, '--input', out / 'source_mono.wav', '--reference', i['reference'], '--steps', p['steps'], '--seed', p['seed'], *extra)
     return {'converted': out / 'converted.wav', 'conversion': out / 'conversion.json'}

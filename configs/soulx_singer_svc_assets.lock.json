@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "backend": "soulx_singer_svc",
+  "source": {
+    "repo": "https://github.com/Soul-AILab/SoulX-Singer.git",
+    "revision": "81aeb3ae772c70093c3de74dc23c92d983801ae4",
+    "path": "third_party/SoulX-Singer",
+    "files": [
+      {
+        "path": "third_party/SoulX-Singer/LICENSE",
+        "bytes": 11357,
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      {
+        "path": "third_party/SoulX-Singer/README.md",
+        "bytes": 10296,
+        "sha256": "886dc06a01a442c863498adf32aa0ef90108726eb0866661af86082ac8f5163a"
+      },
+      {
+        "path": "third_party/SoulX-Singer/cli/inference_svc.py",
+        "bytes": 5041,
+        "sha256": "b5c3ec0b9d751fcf5125d60b11be5afaf40cf0a32bb0a4c60188fc84b1bc38e7"
+      },
+      {
+        "path": "third_party/SoulX-Singer/example/infer_svc.sh",
+        "bytes": 801,
+        "sha256": "0af0bdd9c96d6c034c1e395d37c3b7975d4e432c7927fdf51b2ed80d8a3a9da0"
+      },
+      {
+        "path": "third_party/SoulX-Singer/preprocess/tools/f0_extraction.py",
+        "bytes": 18124,
+        "sha256": "fe0df4ddb2021fc0746cbbc0b21db9fb047e7cb4d0087c3f61a8c92b314b3eb7"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/config/soulxsinger.yaml",
+        "bytes": 579,
+        "sha256": "d164c978dde6f57e1075bc21ef5f9b7b27895267f35b735cebe863418492be38"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/modules/convnext.py",
+        "bytes": 1517,
+        "sha256": "8aa5109a43499f38658f0b48a64302794d8b8df760e870118bd6a15360358a83"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/modules/decoder.py",
+        "bytes": 1021,
+        "sha256": "e46bdbcb4be86ff6cc212e4d90788034e435070e7a18ab1ed73dabf183eb72dc"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/modules/flow_matching.py",
+        "bytes": 15214,
+        "sha256": "c6aa218264e46c9c9ff95ee1274c994742169e2aabb17aa98f4ec347a72243e4"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/modules/llama.py",
+        "bytes": 13762,
+        "sha256": "f033577faa1351cc80ec1ba263cb70d4741489a6139ade0a5442e77ed56abbc8"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/modules/mel_transform.py",
+        "bytes": 4429,
+        "sha256": "d0bbc1907611e03f49f5756d7b4aa0f53340d309acdb1388d92bdfc959f2c015"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/modules/vocoder.py",
+        "bytes": 36065,
+        "sha256": "ce8c1dd848a981eca42af4df78db01bd0da5eed8f27621e73eb2ea742757aa45"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/modules/whisper_encoder.py",
+        "bytes": 2668,
+        "sha256": "1d7e8f8be199a8e3664842541241c31f47c259d836047f7a188527a8035a8683"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/soulxsinger.py",
+        "bytes": 8015,
+        "sha256": "7571a7baf845a02c5a2f4f4b891783e7dcbcad1d5772fa205685cf8e4e4a4405"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/models/soulxsinger_svc.py",
+        "bytes": 14973,
+        "sha256": "6358e79823d5cd49794c9484f78bf27ccd8338df13c8f8a74e4ff1c9b8240655"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/utils/audio_utils.py",
+        "bytes": 628,
+        "sha256": "bc9c5dd6914702eca911b0845879b40849b3a6ee111ab6846e6ab837622f62cb"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/utils/data_processor.py",
+        "bytes": 6679,
+        "sha256": "14baf4c7784cea85bd58f0c29bd504d3ae46809931c0d40b16183a39581290cb"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/utils/file_utils.py",
+        "bytes": 2396,
+        "sha256": "92d85ccfba78b03a14dc8cbe4ebbcb24390ef0f21c0b74308fea2aae751f96d5"
+      },
+      {
+        "path": "third_party/SoulX-Singer/soulxsinger/utils/pitch_utils.py",
+        "bytes": 4630,
+        "sha256": "9efd749c7d3df17f27f39c8a73ee4228c713e3202359fe1411bc12a482c73023"
+      }
+    ]
+  },
+  "licenses": {
+    "source_and_main_weights": "Apache-2.0"
+  },
+  "assets": [
+    {
+      "repo_id": "Soul-AILab/SoulX-Singer",
+      "revision": "40493ad90286056c7a9095035164434a79daa8c9",
+      "filename": "model-svc.pt",
+      "path": "models/SoulX-Singer/model-svc.pt",
+      "bytes": 2793965154,
+      "sha256": "38e72d9e15be6eef3cc937daaf81421a7b5b546816786530bb9aa346cee5d43c"
+    },
+    {
+      "repo_id": "openai/whisper-base",
+      "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+      "filename": "config.json",
+      "path": "models/Whisper-base/config.json",
+      "bytes": 1983,
+      "sha256": "a153c53883a6799b6f056b4a8d1a515c9926d03994682ba88a7616618d7da0c1"
+    },
+    {
+      "repo_id": "openai/whisper-base",
+      "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+      "filename": "preprocessor_config.json",
+      "path": "models/Whisper-base/preprocessor_config.json",
+      "bytes": 184990,
+      "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666"
+    },
+    {
+      "repo_id": "openai/whisper-base",
+      "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+      "filename": "model.safetensors",
+      "path": "models/Whisper-base/model.safetensors",
+      "bytes": 290403936,
+      "sha256": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b"
+    },
+    {
+      "repo_id": "lj1995/VoiceConversionWebUI",
+      "revision": "e6d0c1a17da07c33557852f9dfa2bd44cc75737d",
+      "path": "models/RMVPE/rmvpe.pt",
+      "filename": "rmvpe.pt",
+      "bytes": 181184272,
+      "sha256": "6d62215f4306e3ca278246188607209f09af3dc77ed4232efdd069798c4ec193"
+    }
+  ]
+}
