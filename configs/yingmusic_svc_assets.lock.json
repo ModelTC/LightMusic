@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "backend": "yingmusic_svc",
+  "source": {
+    "repo": "https://github.com/GiantAILab/YingMusic-SVC.git",
+    "revision": "4974a80c6044c4557059548409379f6365129f88",
+    "path": "third_party/YingMusic-SVC",
+    "files": [
+      {
+        "path": "third_party/YingMusic-SVC/LICENSE.txt",
+        "bytes": 1068,
+        "sha256": "ed2dd0b2f167db4266b9c18767c7dba5c9e780f11f06f884fb0cf6165d9342a4"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/Remix/auger.py",
+        "bytes": 6877,
+        "sha256": "4657f4682f593903aeadd22350fe35ee8ee862ea752159621bc81b97007748df"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/inference.py",
+        "bytes": 6032,
+        "sha256": "06e93bd3d9fd49e12c0875a246627a27bd4bff76844b88bfacf030853074a7e8"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/__init__.py",
+        "bytes": 192,
+        "sha256": "110d229acba16982307ff3cb95e427b9c6355f44d0d5bb66c18099a020e9ec63"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/attend.py",
+        "bytes": 3750,
+        "sha256": "33c2194fb81bc229cba0d183431e7adc071937c7319422186ed15591b3b8fdaf"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/attend_sage.py",
+        "bytes": 5799,
+        "sha256": "fc9fdfe3bd896edc2949b65d02196b2a683b55a886bc5a6b3794b24d453c1d02"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/bs_roformer.py",
+        "bytes": 37784,
+        "sha256": "da7cc58da9a37a6a3943d84b67537e09e959795dc9530f0fe30e3735e9c395e7"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/bs_roformer_experimental.py",
+        "bytes": 21721,
+        "sha256": "737994b5f2c203e3142a7f9779b10eec00cfc069cbbe363da9498b4823d49028"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/conditioner.py",
+        "bytes": 1895,
+        "sha256": "5b960597f2ef4c0e5646617e47da3a02718d3de5087df168189f13d9388518ab"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/mel_band_roformer.py",
+        "bytes": 83856,
+        "sha256": "19e6a1e3dfaca966c673db7417b52a71ec02d5724e36255e1c888995fbda5559"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/bs_roformer/mel_band_roformer_experimental.py",
+        "bytes": 37588,
+        "sha256": "1dc6b2e698fd6714aa804196167cff06041098c8e5a965e44fbcc21f0a924b5d"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/mdx23c_tfc_tdf_v3.py",
+        "bytes": 7212,
+        "sha256": "e215e5ac5f5d062eb4e060f51f6ffebc0362440726a240b6b13f6c3a18578a8d"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/models/mdx23c_tfc_tdf_v3_with_STHT.py",
+        "bytes": 10247,
+        "sha256": "eb485743f6963fed6c02084ee914e3d3d9beed097f2adb43522b8f359ec2fc36"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/utils/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/utils/audio_utils.py",
+        "bytes": 4607,
+        "sha256": "9487d1fa7dafcc9483f74f24cc0f3d6842c7958e86465bb04ed9a7064e21d3cb"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/utils/model_utils.py",
+        "bytes": 31229,
+        "sha256": "840444dee23037e589f0edf3708d820f006242e3d86d7ac08ec992756ddd2584"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/utils/muon.py",
+        "bytes": 13201,
+        "sha256": "1eece0b562f159e88f3a65da9b6ee8d0ab2dd647cf25c88e355d4f262e796e66"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/accom_separation/utils/settings.py",
+        "bytes": 25208,
+        "sha256": "9e5beaeb2e8f89d9430d953a69f87037e293d23b17daf62a2a126f0fd9ff8bb2"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/configs/YingMusic-SVC.yml",
+        "bytes": 2037,
+        "sha256": "8e12dfa7d2e5ebf3cd8602ff9d20c03399d3f165d384018980de4675077e9b09"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/gradio_app.py",
+        "bytes": 15204,
+        "sha256": "8d0e20685e07b5973381f510442f6d41181be9325488c5b790cd33947f3062dc"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/hf_utils.py",
+        "bytes": 501,
+        "sha256": "e189160f5381092936c122bd84de570276772e0aaf4f0004ee57f7366a8be6cc"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/mm4.py",
+        "bytes": 4742,
+        "sha256": "188c73cf70a5cfc258e3c6a4fe7f7942c08ae6c65cd381c2d345ba42062d8419"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/audio.py",
+        "bytes": 2411,
+        "sha256": "74d065258b7a4ea94fea8469e95710664eda79ef968a49fed63942fe8f738dde"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/activations.py",
+        "bytes": 4504,
+        "sha256": "3ba94028aebabfc994bcd746bf9cbe92ecace528434c922c480be6ada182cad6"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/alias_free_activation/cuda/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/alias_free_activation/cuda/activation1d.py",
+        "bytes": 2515,
+        "sha256": "b2ddcfad6c9a51a23a435551d3c9793cd4f517bbe5e739676f933b5004bd2b53"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/alias_free_activation/cuda/load.py",
+        "bytes": 2594,
+        "sha256": "6ee5cbfaedc6b73cf2bff9677f18bcc5a46c91a088523e853bca12805a909e8a"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/alias_free_activation/torch/__init__.py",
+        "bytes": 200,
+        "sha256": "2e3138e1052e377ba2e51ea59c7d5d255a519559001757af21dbec4cb9c22471"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/alias_free_activation/torch/act.py",
+        "bytes": 825,
+        "sha256": "0b92766f905251989a160f265f672cf76bce1726f7e1d6df63fa7fc403970219"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/alias_free_activation/torch/filter.py",
+        "bytes": 3401,
+        "sha256": "acf2257276e617dd3161e53abc0a1582e586a3d2d618a43235c7f83818b4e179"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/alias_free_activation/torch/resample.py",
+        "bytes": 1831,
+        "sha256": "2c7d4c3e897a0b49d2028dc738145429d3e11871bb3c15e8f610c63728ef1bf2"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/bigvgan.py",
+        "bytes": 17589,
+        "sha256": "e8d71c23f98112304c1f9a9eab6d5ae851aa786eb2cd97df0ebf9d36ce2800e1"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/env.py",
+        "bytes": 510,
+        "sha256": "54ae665797fbb20ed3fc9b856be688f6b8a903b0bed8ff7edabff81dd9cdcd33"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/meldataset.py",
+        "bytes": 11420,
+        "sha256": "691e8413fb4c65ee3f603a43b19bdd69652a06a150ce82e72c43363cd268dfc6"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/bigvgan/utils.py",
+        "bytes": 2564,
+        "sha256": "82217648462eda8b9a2da977eb73f904d627d66f406f9eb70694e4b66146524d"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/campplus/DTDNN.py",
+        "bytes": 5350,
+        "sha256": "a29c0629ba070f33137d37b6ab048b0315fc2595136aaf6d2f785835eda7f884"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/campplus/classifier.py",
+        "bytes": 1798,
+        "sha256": "2c1e9adfcda423bd9fcda07f8d8ef00447c09d09763b2d13f8e5ca6db88d0f70"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/campplus/layers.py",
+        "bytes": 9622,
+        "sha256": "b9d9ba3c7224a08c5af6190ffbff815d715e6317601e328d19b116e12055167a"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/commons.py",
+        "bytes": 17995,
+        "sha256": "ddf7151c24f7ddab94afa012743ed86b27b3c8c41e3aa826e7877c72e799831d"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/diffusion_transformer.py",
+        "bytes": 23283,
+        "sha256": "c32dd8918d8057cea2006db44ec6f197da17de0b117b80afc1c6abf6bbe94be2"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/encodec.py",
+        "bytes": 12030,
+        "sha256": "83dc7d439fa150e8cc8ca1bb071b98ca91109b7fbb08a322ad34d8f4c3efd3dc"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/f0_fix.py",
+        "bytes": 18170,
+        "sha256": "1b1a55ab2b68ce029bfed5a61febcf6a7014edc2a18ecc0cf8ef0965db3db67c"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/f0_normalization.py",
+        "bytes": 15519,
+        "sha256": "633620218684603a5fe57f9e8b2fbe283791388271e14df626d7d98b5c82b7cd"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/flow_matching.py",
+        "bytes": 27442,
+        "sha256": "6357ee9fd392b3ad8196be5d9d0efa59a1334facef41b9967ff04e02983c4660"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/length_regulator.py",
+        "bytes": 11365,
+        "sha256": "3ab126a179447a50508d0e953d4230f759b92c1291d24691af03dd3ab9661ed1"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/rmvpe.py",
+        "bytes": 22660,
+        "sha256": "9bdedba5f1df2bda21c603f4e8f2999cd0ab44aeb53f6fe6fc8a3645b3c87a7a"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/modules/wavenet.py",
+        "bytes": 6457,
+        "sha256": "465b201d20c95b93ccaa8f9966042a9f071d5a45362732f4326d13278e80c2ed"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/my_infer.sh",
+        "bytes": 545,
+        "sha256": "90d68372b0c06cc38b13bbaf488b99f34cbf7e79810c9ea6a92e92f3af1a62cf"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/my_inference.py",
+        "bytes": 15506,
+        "sha256": "fe92c7e84dd4a4a66ee0abeb830f714e0aa26b46b452c08567cde20f60cd430c"
+      },
+      {
+        "path": "third_party/YingMusic-SVC/utils/logger.py",
+        "bytes": 1987,
+        "sha256": "c7431d17d936870fbce52b87206c69bfc46cd39143ed0eddbfc140377be11f34"
+      }
+    ]
+  },
+  "licenses": {
+    "code": "MIT",
+    "YingMusic-SVC-full.pt": "CC-BY-NC-4.0"
+  },
+  "assets": [
+    {
+      "repo_id": "GiantAILab/YingMusic-SVC",
+      "revision": "da6b73938afeb7ede4c8d93ef007af2abb04ef49",
+      "path": "models/YingMusic-SVC/YingMusic-SVC-full.pt",
+      "filename": "YingMusic-SVC-full.pt",
+      "bytes": 731683240,
+      "sha256": "8e4b83e18669b046be79e7c6a979ad33f162d2a75c40213d998ad5687d7c6054"
+    },
+    {
+      "repo_id": "lj1995/VoiceConversionWebUI",
+      "revision": "e6d0c1a17da07c33557852f9dfa2bd44cc75737d",
+      "path": "models/RMVPE/rmvpe.pt",
+      "filename": "rmvpe.pt",
+      "bytes": 181184272,
+      "sha256": "6d62215f4306e3ca278246188607209f09af3dc77ed4232efdd069798c4ec193"
+    },
+    {
+      "repo_id": "funasr/campplus",
+      "revision": "e4b6ede7ce16997aff4ae69fbca1f0175e2afede",
+      "path": "models/CAMPPlus/campplus_cn_common.bin",
+      "filename": "campplus_cn_common.bin",
+      "bytes": 28036335,
+      "sha256": "3388cf5fd3493c9ac9c69851d8e7a8badcfb4f3dc631020c4961371646d5ada8"
+    },
+    {
+      "repo_id": "nvidia/bigvgan_v2_44khz_128band_512x",
+      "revision": "95a9d1dcb12906c03edd938d77b9333d6ded7dfb",
+      "path": "models/BigVGAN/config.json",
+      "filename": "config.json",
+      "bytes": 1403,
+      "sha256": "65b7f487bfaf15256056a75f6667ef5f640214c981922a111927873705ea4ddb"
+    },
+    {
+      "repo_id": "nvidia/bigvgan_v2_44khz_128band_512x",
+      "revision": "95a9d1dcb12906c03edd938d77b9333d6ded7dfb",
+      "path": "models/BigVGAN/bigvgan_generator.pt",
+      "filename": "bigvgan_generator.pt",
+      "bytes": 489041291,
+      "sha256": "d9fe7ec6bd0b44ed9d66973d5012d8181c1570b01e5c72df51973e241dccd357"
+    },
+    {
+      "repo_id": "openai/whisper-small",
+      "revision": "973afd24965f72e36ca33b3055d56a652f456b4d",
+      "path": "models/Whisper-small/model.safetensors",
+      "filename": "model.safetensors",
+      "bytes": 966995080,
+      "sha256": "1d7734884874f1a1513ed9aa760a4f8e97aaa02fd6d93a3a85d27b2ae9ca596b"
+    },
+    {
+      "repo_id": "openai/whisper-small",
+      "revision": "973afd24965f72e36ca33b3055d56a652f456b4d",
+      "path": "models/Whisper-small/config.json",
+      "filename": "config.json",
+      "bytes": 1967,
+      "sha256": "e6a2b489da1b5aed65a8eb8d1e7466fa867ad5643a8bc138ba708bd56b2875c4"
+    },
+    {
+      "repo_id": "openai/whisper-small",
+      "revision": "973afd24965f72e36ca33b3055d56a652f456b4d",
+      "path": "models/Whisper-small/preprocessor_config.json",
+      "filename": "preprocessor_config.json",
+      "bytes": 184990,
+      "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666"
+    }
+  ]
+}

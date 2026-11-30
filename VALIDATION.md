@@ -1,5 +1,116 @@
-# v1.2 发布前复核（2026-11-05）
+# Validation history
 
+## Vevo2 FM-only — local deployment verified on 2026-11-30
+
+Stage 05 uses the existing base (Torch/Torchaudio 2.8.0+cu128,
+Transformers 4.57.3). The before/after base package freeze is byte-identical.
+OpenAI Whisper, more-itertools and json5 are pinned in a project-local dependency
+directory loaded only by the Vevo2 process. No global Transformers or upstream
+Amphion source files were changed.
+
+| Check | Observed result |
+|---|---|
+| CPU regression | 335 tests passed, including six Vevo2 tests |
+| Attention compatibility | FP32 attention exactly matched independent legacy Transformers calculations at toy and actual head sizes; full diffusion forward and noncausal visibility passed |
+| Inference weights | Strict state load and tensor equality: FM 362,867,840 parameters, tokenizer inference 38,011,792, Vocos 255,042,434; 120 unused tokenizer training decoder/output keys explicitly audited |
+| Smoke test | 12 seconds; 32 steps / 64 decoder forwards; exact native frames |
+| Full controlled conversion | Qilixiang, same 16-second Sun Yanzi prompt; 299.200125 seconds / 7,180,803 frames at 24 kHz |
+| Context and coverage | 13 windows at most 24 seconds, no missing samples; only 1,917 samples of final token-grid padding removed |
+| Performance | 36.731 seconds inference, 16.737 seconds model load; 6.007 GiB peak CUDA allocated on H100; excludes asset checks |
+| Standard integration | Verified 00–04 fork of the prior Lvzhou/YYX task; actual 05→06→10→11 completed; optional 07–09 disabled |
+| Environment compatibility | Existing Seed-VC, YingMusic and SoulX import/asset preflight passed after deployment |
+| Controlled MP3s | Four 48 kHz stereo / 320 kbps mixes; 299.200125 seconds each; complete decode, zero full-scale samples |
+
+Only Vevo2 inference is new in the Qilixiang comparison. The unchanged verified
+Seed-VC, YingMusic and SoulX dry outputs were reused; all four sets of metrics and
+mixes were recomputed. Identical source-selected 18 x 12-second windows were used
+for ECAPA, with the same full 16-second inference prompt as the reference. Pitch
+uses 17,459 common voiced 10-ms frames across all four outputs, without octave
+folding. The shared stem gains are 1 and master scalar is 0.6118951916.
+
+| Backend | ECAPA window mean | ECAPA pooled | Median F0 error (cents) | Mean F0 error (cents) | Within 50 cents |
+|---|---:|---:|---:|---:|---:|
+| Vevo2 | 0.686785 | 0.786542 | 22.3547 | 48.6490 | 81.4651% |
+| Seed-VC | 0.737205 | 0.831730 | 11.2981 | 19.4383 | 94.1978% |
+| YingMusic | 0.736402 | 0.833486 | 12.3629 | 23.1496 | 92.1359% |
+| SoulX | 0.641665 | 0.747680 | 6.0541 | 11.6176 | 97.1533% |
+
+On this sample Vevo2 has higher reference similarity than SoulX, lower than
+Seed-VC/YingMusic, and greater pitch error than all three. These are descriptive
+single-song diagnostics, not general rankings, identity accuracy or listening
+scores. The evaluation reference is not held out. Four-way F0 values differ from
+previous three-way reports because the common-frame intersection changed.
+See the [integration guide](docs/28_vevo2_svc.md). Audio and complete experiment
+evidence remain outside Git.
+
+## SoulX-Singer-SVC — local deployment verified on 2026-11-27
+
+The optional 05 backend ran in the existing base environment. Package freeze
+before/after was byte-identical: no new environment or package installation.
+The same verified 00–04 reference and arrangement were reused for the new run.
+
+| Check | Observed result |
+|---|---|
+| CPU regression | 329 tests passed, including 13 SoulX tests |
+| Attention compatibility | FP32 layer tests exactly matched the independent Transformers 4.41.2 oracle, including actual head size and masks |
+| Checkpoint | Strict load; all 541 named parameter tensors exactly matched before FP16 conversion |
+| Weighted smoke test | 12 seconds, 25-second reference; one 32-step/64-forward chunk, exact output length |
+| Full pipeline | 05→06→10→11 succeeded; 00–04 reused, optional review 07–09 disabled |
+| Full conversion | 253.598708 seconds at 24 kHz; 13 chunks, 51.013 seconds inference, RTF 0.2012 |
+| Native timing and coverage | Exact 6,086,369 input/output frames; zero omitted voiced F0 frames |
+| GPU memory | 2.753 GiB peak CUDA allocated during inference; 2.036 GiB during F0 extraction, H100 |
+| Controlled exports | Three newly mixed 48 kHz stereo / 320 kbps MP3s, common stem gains and master scalar |
+
+The initial full-song attempt caught an upstream segmentation defect: merging
+short and long intervals produced a 38.4-second input despite the 30-second
+Whisper context limit. The adapter now divides only oversized selected intervals
+on the F0 grid and bounds their preceding context; selected write coverage is
+unchanged. Tests cover this case and a subsequent fresh attempt completed. The
+upstream source, attention weights, 32-step CFM algorithm and CFG 3 remain pinned.
+
+The three-way comparison reused the prior verified Seed-VC (30 steps) and
+YingMusic (100 steps) dry outputs; it did not rerun those models. All metrics and
+listening mixes were recomputed. The same 25-second prompt and fifteen 12-second
+source-selected windows were used. Dry ECAPA window means: SoulX 0.626545,
+Seed-VC 0.751586, YingMusic 0.736058. On 13,715 common voiced frames, mean absolute
+pitch errors were 10.3526, 11.7604 and 12.2010 cents respectively. The new three-way
+intersection differs from the older two-way pitch comparison.
+
+This single-song result indicates lower ECAPA reference similarity for SoulX but
+lower mean/p90 pitch error; it does not establish general or subjective model
+quality. The prompt is also the evaluation reference, not held-out data. Complete
+controls, per-window vectors, F0 arrays and MP3 re-extraction results remain in the
+local experiment/delivery records. Recordings, model weights and run artifacts
+are excluded from Git. See the [integration guide](docs/27_soulx_singer_svc.md).
+
+## YingMusic-SVC — local deployment verified on 2026-11-27
+
+The optional stage-05 backend ran in the existing general base environment
+(Python 3.11.13, Torch/TorchAudio 2.8.0+cu128). No new environment or training was
+required. The official source and eight inference assets were checksum-verified.
+
+| Check | Observed result |
+|---|---|
+| CPU regression | 316 tests passed, including six YingMusic contracts |
+| Source and staged publication checks | Passed; no new release-check warnings |
+| Native checkpoint loading | All 245 trainable parameter tensors exactly matched |
+| Multi-chunk smoke test | 12-second source, 25-second prompt, three 100-step chunks |
+| Fresh full-song pipeline | 00–06, 10–11 succeeded; 07–09 review stages disabled |
+| Full-song conversion | 253.6 seconds, 54 chunks at 100 steps, 122.76 seconds inference |
+| Peak CUDA allocated memory | 3.62 GiB on H100; excludes other processes and driver memory |
+| Raw vocal F0 diagnostic | Verified; median absolute error 6.25 cents, 90th percentile 21.85 cents |
+| Mix and MP3 | No mixing warnings; 48 kHz stereo, 320 kbps, complete MP3 decode |
+| Delivery integrity | 117 stage output records checked; download SHA256 matched |
+| Resume | Reused successful 00–06 without rerunning models |
+
+The reference window was explicit and no prompt truncation occurred. Stage 05
+used seed 42, CFG 0.7, FP16 and zero additional transposition. Raw converted audio
+was checked before mixing; its duration differed from the source by less than one
+512-sample hop. F0 diagnostics use RMVPE after measured latency correction without
+chroma folding. They are model estimates, not listening scores. The generated
+song's lyrics, perceived timbre and musical quality still require human listening.
+This is local inference evidence, not a universal fresh-machine installation or a
+new GitHub release. Recordings, weights and generated audio remain outside Git.
 
 ## v2.0 — 2026-11-20
 

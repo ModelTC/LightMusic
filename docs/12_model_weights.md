@@ -1,18 +1,16 @@
-# 模型权重清单（v1.2）
+# 模型权重与资产导航
 
-> 当前工作树采用项目内 `envs/base/bin/python`，环境与新操作命令以 [环境说明](03-environment.md) 和 [USAGE](../USAGE.md) 为准。下文旧服务器路径、配置与实验成绩保留为历史记录；V1 LoRA 见 [新手册](25_seedvc_lora_manual.md)。
+当前部署使用项目内环境与所选后端的固定资产锁。首先阅读 [资源下载命令](../skill/references/weights.md)、[环境说明](03-environment.md) 和 [零样本后端总览](29_zero_shot_backends.md)。所有路径相对于项目根目录，不要求特定服务器挂载点。
 
-本文集中说明：**每个模块需要什么模型、从哪里获取、放在哪里、怎样检查，以及对应代码在哪里。** 原有模型资产保留锁定版本；v1.2 增加 Fish 公共权重、源码锁与兼容补丁，覆盖 Seed-VC、SVC、RVC、Fish 和 00–11 评审流程。部署前核对所选路线的源码、资产锁和人物模型。新使用者可先读[可复制的权重部署步骤](../skill/references/weights.md)。基础模型沿用 v0.2，微调/评估依赖见第 9 节。
+| 05 新零样本后端 | 固定资产锁 | 模型组成 | 指南 |
+|---|---|---|---|
+| YingMusic-SVC | [yingmusic_svc_assets.lock.json](../configs/yingmusic_svc_assets.lock.json) | 官方主模型、Whisper-small、CAMPPlus、RMVPE、BigVGAN | [接入](26_yingmusic_svc.md) |
+| SoulX-Singer-SVC | [soulx_singer_svc_assets.lock.json](../configs/soulx_singer_svc_assets.lock.json) | SVC checkpoint、Whisper-base、RMVPE | [接入](27_soulx_singer_svc.md) |
+| Vevo2 FM-only | [vevo2_assets.lock.json](../configs/vevo2_assets.lock.json) | 内容/风格 tokenizer、FM、Vocos、OpenAI Whisper medium | [接入](28_vevo2_svc.md) |
 
-原有 Seed-VC 零样本完整流程（`--transpose auto --review`）需要 **13 组模型资产**，包含主模型和附属模型；同一个模型可被多个阶段复用。GitHub 仓库不包含这些大文件。孙燕姿或詹姆斯的音色由参考录音提供，零样本 Seed-VC 路线无需单独下载对应人物的专用权重。新增微调路线可用目标歌手录音训练专用版本，所需附加资产见本文末尾。
+Whisper 型号、代码版本和辅助模型按各后端锁匹配，不按名称相似程度替换。05 零样本使用参考音频，不需要单独下载每位目标歌手的权重；训练式 SVC/RVC/Fish 需要自己的模型导出包。LoRA 另见 [手册](25_seedvc_lora_manual.md)。
 
-本机项目根目录：
-
-```text
-/mnt/devoversea_afs_2/liuhongda/LightMusic
-```
-
-下文 `models/...`、`envs/...` 等均相对此根目录。迁移到新机器时应使用新机器实际路径。本文负责模型资产准备；Python/CUDA 环境的前提及迁移限制见[仓库恢复说明](08-repository.md)，运行步骤见[00–11 实操手册](11_modular_walkthrough.md)。
+本文第 2 节起保留早期公共模型、训练与优化实验的详细清单，包含历史机器路径和当时版本。新部署优先使用上面的当前下载入口；这些历史实验不构成所有后端共同的必装依赖。
 
 ## 1. 先按模块看需要哪些模型
 
@@ -23,7 +21,7 @@
 | `02_pitch_adaptation` | BS-RoFormer + RMVPE | 分离原曲人声、提取原曲与参考的音高，推荐升调或降调；`--transpose 0` 时跳过这些模型调用 |
 | `03_style_generation` | YuE2-3B + YuE2-Vae | 根据乐谱、歌词和风格生成音乐，并解码为音频 |
 | `04_vocal_separation` | BS-RoFormer、anvuew + Frazer | 原曲或生成音乐分为主唱、伴唱和乐器 |
-| `05_voice_conversion` | 按路线选择：Seed-VC＋Whisper-small/CAMPPlus/RMVPE/BigVGAN；SVC＋ContentVec/RMVPE；RVC＋HuBERT/RMVPE/索引；Fish＋ContentVec/Parselmouth/NSF-HiFiGAN | 统一输出转换人声；后三种需要人物模型，Fish 的 F0 算法不另需权重，RMVPE仍用于评估 |
+| `05_voice_conversion` | 按后端选择：Seed-VC、YingMusic、SoulX、Vevo2 的主模型及各自辅助资产；或 SVC/RVC/Fish 人物模型 | 统一输出转换人声；后三种需要人物模型，Fish 的 F0 算法不另需权重，RMVPE仍用于评估 |
 | `06_mix` | 无新增模型权重 | 对齐、增益处理和混音 |
 | `07_stem_separation` | Demucs `htdemucs_6s` | 保留已有主唱和伴唱，分离鼓、贝斯、吉他、钢琴等分轨 |
 | `08_final_score` | 复用 SheetSage2 + MERT-v2-FullSong | 对最终混音重新转谱 |
@@ -31,7 +29,7 @@
 | `10_evaluation` | 条件性复用 RMVPE | `pitch_check=true` 且请求的 `transpose` 不为 `0` 时检查实际移调与换声后的音高保持 |
 | `11_delivery` | 无新增模型权重 | 整理交付与评审包 |
 
-`--no-review` 会跳过 07、08、09，因此不需要 Demucs 和 Basic Pitch 两组评审模型。SheetSage2 仍被 01 使用，RMVPE 仍被 05 使用；不能因为跳过某个复用阶段就把这些权重删掉。
+`--no-review` 会跳过 07、08、09，因此不需要 Demucs 和 Basic Pitch 两组评审模型。SheetSage2 仍被 01 使用，RMVPE 是否被 05 使用取决于后端（例如 Vevo2 禁用自动移调时不将它作为推理依赖）；不能因为跳过某个复用阶段就把这些权重删掉。
 
 “分轨”与“MIDI”均为模型或规则的估计结果；有权重、有输出文件，不代表分离无串音或乐谱完全正确。
 

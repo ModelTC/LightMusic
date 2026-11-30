@@ -1,6 +1,6 @@
 # LightMusic：执行、产物契约与技术迭代
 
-当前工作区沿用下述依赖结构：05 支持 Seed-VC zero_shot / finetuned、SVC 和 RVC；06/11 支持微调候选混音和交付，10 支持可选 ECAPA。详见 [当前使用手册](../USAGE.md)、[音色训练](13_voice_adaptation.md)、[候选说明](15_voice_candidates.md)、[SVC](18_so_vits_svc.md) 和 [RVC](20_rvc.md)。
+当前主流程已有七种后端、九条路线，包括 Seed-VC V1 零样本/全量微调/LoRA、YingMusic-SVC、SoulX-Singer-SVC、Vevo2 FM-only、so-vits-svc、RVC 和 Fish Diffusion。当前运行命令以 [USAGE](../USAGE.md)、[架构](01-architecture.md) 和 [零样本总览](29_zero_shot_backends.md) 为准。下文保留早期逐模块说明与实验路径，不作为新机器的默认配置。
 
 v0.2 基于 v0.1 重构，保留 SheetSage2、YuE2、BS-RoFormer、Seed-VC、Demucs、Basic Pitch 等现有模型；02 的选调现已升级为[双向算法](10_bidirectional_pitch.md)。目标是使每个阶段可独立执行、检查、替换和重跑，不改变“原曲 → 改曲风 → 换音色 → 评审”的技术路线。默认主流程串行执行；目录编号是阅读顺序，真实依赖由模块声明。
 

@@ -11,7 +11,18 @@ python3 scripts/setup/apply_seed_vc_lora.py
 python3 scripts/setup/apply_seed_vc_lora.py --check
 ```
 
-不要 update --remote。Fish 源码由自己的下载器按资产锁获取并应用 patches/fish_diffusion，不是第五个 gitlink。
+不要 update --remote。Fish 源码由自己的下载器按资产锁获取并应用 patches/fish_diffusion，不属于子模块。当前新增 YingMusic、SoulX、Amphion 三个固定 gitlink；只初始化所选模型，命令见 [零样本总览](../../docs/29_zero_shot_backends.md)。
+
+可选零样本后端：
+
+```bash
+# 只执行所需的子模块初始化；对应下载器见零样本总览。
+git submodule update --init third_party/YingMusic-SVC
+git submodule update --init third_party/SoulX-Singer
+git submodule update --init third_party/Amphion
+```
+
+YingMusic/SoulX 复用现有 base 包；Vevo2 的三个补充包在项目专用目录中，仅由自己的推理进程加载。不要为适配上游 API 改全局 Transformers；使用随主仓库发布的兼容层。
 
 ## 环境布局与检查
 

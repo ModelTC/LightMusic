@@ -1,0 +1,411 @@
+{
+  "schema_version": 1,
+  "backend": "vevo2",
+  "source": {
+    "path": "third_party/Amphion",
+    "repository": "https://github.com/open-mmlab/Amphion",
+    "revision": "26f6883110181f1dbfe95c70a7c7dbaf4de5f42a",
+    "files": [
+      {
+        "path": "third_party/Amphion/evaluation/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/Amphion/evaluation/metrics/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/Amphion/evaluation/metrics/f0/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/Amphion/evaluation/metrics/f0/f0_corr.py",
+        "bytes": 5668,
+        "sha256": "0831b4e88a358b9fbe955068652475707005d5a9dad6bc53e93c5badde035c55"
+      },
+      {
+        "path": "third_party/Amphion/evaluation/metrics/f0/f0_pearson_coefficients.py",
+        "bytes": 3398,
+        "sha256": "c0851638000a0e16523a561ac52f11155235cc0c4822206a9f8618e63cf4a72c"
+      },
+      {
+        "path": "third_party/Amphion/evaluation/metrics/f0/f0_periodicity_rmse.py",
+        "bytes": 3512,
+        "sha256": "9468ef8f04f5cf0dc900ed4d2cf0293f67750e061279d5db8e953c32f50cb8a4"
+      },
+      {
+        "path": "third_party/Amphion/evaluation/metrics/f0/f0_rmse.py",
+        "bytes": 3134,
+        "sha256": "7dc23cf05b62b92b5ce64aed6e36280dd30fc721ff6aac61ef4e2979d633b5bd"
+      },
+      {
+        "path": "third_party/Amphion/evaluation/metrics/f0/v_uv_f1.py",
+        "bytes": 3204,
+        "sha256": "265046fa4df7d521aeba15003df149dd4f11f011fcc963abee930f461fd75495"
+      },
+      {
+        "path": "third_party/Amphion/models/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/codec.py",
+        "bytes": 13663,
+        "sha256": "10e26c2b3b1892977e0098c7b4771c456f1d011d01af44fbed2915f8ea9df375"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/loss.py",
+        "bytes": 13769,
+        "sha256": "f4e6c3bdcf1d435ac2a7c4132766bd42702b094f7e68168454a06c75acee602f"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/quantize/__init__.py",
+        "bytes": 504,
+        "sha256": "4ab58f99ec7bee7f06dc94ee8b359ce41cd8982ce46d4ac9e2fa0e826a1f5f61"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/quantize/factorized_vector_quantize.py",
+        "bytes": 5035,
+        "sha256": "9e180c4e9cd8f937b2302b5273845528c353b345c58ff620b64cc88ae0261f93"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/quantize/lookup_free_quantize.py",
+        "bytes": 2201,
+        "sha256": "b6baa46ff6d81b821fe0328b52418da88a88d313cfc97e9d8c327ccd0227d86c"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/quantize/residual_vq.py",
+        "bytes": 5778,
+        "sha256": "0fc0e376eee85695d5118fbcfb7cda423c454d4408ab10ed404265900a37d966"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/quantize/vector_quantize.py",
+        "bytes": 13633,
+        "sha256": "41d5d508dcbb074baab7010221d7740b41245c7c3adaef680b85d29208666548"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/amphion_codec/vocos.py",
+        "bytes": 31452,
+        "sha256": "c4b0539755d51eaebb0594018dec06d728942cfbeaccb9dcd5ac92693993fd62"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/coco/coco_dataset.py",
+        "bytes": 11023,
+        "sha256": "2067e5187fd52e26d9335ebb00230493a0c6cc1006541f369afe67ed44c0edb4"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/coco/rep_coco_model.py",
+        "bytes": 14290,
+        "sha256": "b5c0bf57bbbc0c043f747970830ea46a50f8f437b5586a29a1b21d199a24e15a"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/coco/rep_coco_trainer.py",
+        "bytes": 7670,
+        "sha256": "3c159bc1dd4a80fdc49ca8641abd742e8a20efe63d7ffe0decae2f87f9b2840d"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/codec_dataset.py",
+        "bytes": 9191,
+        "sha256": "b3ec576f4c18c211352b70de0c7aadeb885e80108305b34fb3afb9a402523ad5"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/codec_inference.py",
+        "bytes": 19256,
+        "sha256": "93b3fcb68e2169bfc79a759d530d359c60bfdeefb40d2b77b2581094b03019d4"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/codec_sampler.py",
+        "bytes": 4506,
+        "sha256": "48b1bad2fb58af47a6a66c6f9de512c1b6d4f598ebb8c1cd5576807a86097deb"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/codec_trainer.py",
+        "bytes": 5657,
+        "sha256": "716e03c7d1505d49dac52768f06682fb2b9bd1fa813c8a9d540362ac13c263df"
+      },
+      {
+        "path": "third_party/Amphion/models/codec/melvqgan/melspec.py",
+        "bytes": 2788,
+        "sha256": "eeacccf417f1da152a1b36e5ff9672a24b556345061c5c6769cee8caf8a45964"
+      },
+      {
+        "path": "third_party/Amphion/models/svc/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/Amphion/models/svc/flow_matching_transformer/fmt_model.py",
+        "bytes": 11292,
+        "sha256": "bdfdbbe39cd7fa4ada3811590d23d10a951938b42ee057d6cd78f72ba0994534"
+      },
+      {
+        "path": "third_party/Amphion/models/svc/flow_matching_transformer/fmt_trainer.py",
+        "bytes": 10694,
+        "sha256": "c21e58428cd85e3470198d5c5d7adb034ff6f1c524b53a786ea504c3f12f0bf3"
+      },
+      {
+        "path": "third_party/Amphion/models/svc/vevo2/infer_vevo2_ar.py",
+        "bytes": 8416,
+        "sha256": "050c81f9910c2fe2bdf930160106bf6f2587764eda77c353f3daa8f702221a0d"
+      },
+      {
+        "path": "third_party/Amphion/models/svc/vevo2/infer_vevo2_fm.py",
+        "bytes": 1987,
+        "sha256": "d6450fd7a160eeb4abeed5ca10ea0a49bae69473aa518c87e382538be0b82568"
+      },
+      {
+        "path": "third_party/Amphion/models/svc/vevo2/qwen_utils.py",
+        "bytes": 3528,
+        "sha256": "0ca9bdf1343b6de796b38ef31854b4e1329f1e96db1838efa369ce14db615bbe"
+      },
+      {
+        "path": "third_party/Amphion/models/svc/vevo2/vevo2_utils.py",
+        "bytes": 33103,
+        "sha256": "c65ddb4f39f873cf7fae405630c2d91eb27c616dd49517ecf800bd21d21d4017"
+      },
+      {
+        "path": "third_party/Amphion/models/vc/flow_matching_transformer/fmt_model.py",
+        "bytes": 10341,
+        "sha256": "76064912a5a9942474480d020be2e722075c22fb258fe57acefab18e621be750"
+      },
+      {
+        "path": "third_party/Amphion/models/vc/flow_matching_transformer/fmt_trainer.py",
+        "bytes": 7722,
+        "sha256": "be900151f9ab81b5957d161e31855d98d1eb41393b4df7b059acfc96f578856d"
+      },
+      {
+        "path": "third_party/Amphion/models/vc/flow_matching_transformer/llama_nar.py",
+        "bytes": 21512,
+        "sha256": "41452634b68ae22867c70d977e6864a50b17bf92b0455ab689a32872db97dbc5"
+      },
+      {
+        "path": "third_party/Amphion/utils/HyperParams/__init__.py",
+        "bytes": 186,
+        "sha256": "cae23b4318d3b6a267e5f98102b3befa579d9b2631e52f068524322db0e7bbe0"
+      },
+      {
+        "path": "third_party/Amphion/utils/HyperParams/hps.py",
+        "bytes": 1041,
+        "sha256": "7dea5d658b3b60502fc4687eee2cfcda9503ad89d68228f5d86455642824b26d"
+      },
+      {
+        "path": "third_party/Amphion/utils/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "third_party/Amphion/utils/audio.py",
+        "bytes": 2078,
+        "sha256": "56568d4100ca96540a1efe73a37a82942e03b1c40e77cca2bf907016b0e78a3f"
+      },
+      {
+        "path": "third_party/Amphion/utils/audio_slicer.py",
+        "bytes": 16174,
+        "sha256": "47429fa0037b3cdc338186745eca0f9e71211eb3c31f065e13d8b6a696177e0d"
+      },
+      {
+        "path": "third_party/Amphion/utils/cut_by_vad.py",
+        "bytes": 3365,
+        "sha256": "8d6ecd9924811d1fefa413d6340ce9a523285b71707cfc57e9b8ca97c4940f0d"
+      },
+      {
+        "path": "third_party/Amphion/utils/data_utils.py",
+        "bytes": 20293,
+        "sha256": "a7900e9025fec8798db88a3312345b0d3831de58936ea8f6b8647b83b54bdf87"
+      },
+      {
+        "path": "third_party/Amphion/utils/distribution.py",
+        "bytes": 8642,
+        "sha256": "74134b5c7ebca4bca273e973530947a4adfc2a8d303734f2bf83e20589416f47"
+      },
+      {
+        "path": "third_party/Amphion/utils/dsp.py",
+        "bytes": 2425,
+        "sha256": "834cabb12c0ea8390e80ea878e38d014b0f9235100b436f8db881ded9bcbedc2"
+      },
+      {
+        "path": "third_party/Amphion/utils/duration.py",
+        "bytes": 2224,
+        "sha256": "434085a14ce0ea1af8da78e78b218d075fe955e94d8e8b9ec188247cfb5eea1f"
+      },
+      {
+        "path": "third_party/Amphion/utils/f0.py",
+        "bytes": 7222,
+        "sha256": "0f6ba2d70c3427ae802e1f04cf4f30d13142fa9032e930800e805ea6b43efa1d"
+      },
+      {
+        "path": "third_party/Amphion/utils/hparam.py",
+        "bytes": 24928,
+        "sha256": "ac696da6da0a5941eb4c5d627d2b40de911c20bb910f1d3318da1c61caef64f3"
+      },
+      {
+        "path": "third_party/Amphion/utils/hubert.py",
+        "bytes": 4767,
+        "sha256": "dc63a48868ba4698a46c59a99a1a2ceb650ddd55f157cda83e87db5e3a3644f2"
+      },
+      {
+        "path": "third_party/Amphion/utils/io.py",
+        "bytes": 5928,
+        "sha256": "578e168e311efad38c87f59339b47fb74bf591a31d215722c39af5b411c6fb51"
+      },
+      {
+        "path": "third_party/Amphion/utils/io_optim.py",
+        "bytes": 3627,
+        "sha256": "ac963999e2c6cdcf46a7382e75854969de3cd6e3ed40ec97afe70e932b109fc1"
+      },
+      {
+        "path": "third_party/Amphion/utils/mel.py",
+        "bytes": 8267,
+        "sha256": "f57b18ec9a6122044555762e4d74ec998ced71199d03243cdc23d432194cfb4c"
+      },
+      {
+        "path": "third_party/Amphion/utils/mert.py",
+        "bytes": 4589,
+        "sha256": "69b0a1f20d9cf65a37ed64fb26795831ed81dac3783af67e15ef0a0653bf2993"
+      },
+      {
+        "path": "third_party/Amphion/utils/mfa_prepare.py",
+        "bytes": 3780,
+        "sha256": "b31b6880dccb1ea10d7ae40e256f43a90e6db1bbd1d7ba3f1e1e7e332f8de36f"
+      },
+      {
+        "path": "third_party/Amphion/utils/model_summary.py",
+        "bytes": 2592,
+        "sha256": "a6ce4ea179763bfbfcb9f56bc332db6d6160c03e24659d3b15ab13d86347d668"
+      },
+      {
+        "path": "third_party/Amphion/utils/prompt_preparer.py",
+        "bytes": 2884,
+        "sha256": "b1680af134d66ebc58f23a4bdec89366eb82dd8418e2afcd2bb4af394edfe190"
+      },
+      {
+        "path": "third_party/Amphion/utils/ssim.py",
+        "bytes": 2455,
+        "sha256": "5674ed74fa565b2c6870ff6509e69d9177f35768fa7c42208088cd29817867db"
+      },
+      {
+        "path": "third_party/Amphion/utils/stft.py",
+        "bytes": 8867,
+        "sha256": "b3e479fe21df417c08c6831a0ae1b656200f448286588b408dc2e0c993544c50"
+      },
+      {
+        "path": "third_party/Amphion/utils/symbol_table.py",
+        "bytes": 9884,
+        "sha256": "6172ffa96eb448a83d0908cc6f9cbf5ee11591677bad207c2d4539570329c89d"
+      },
+      {
+        "path": "third_party/Amphion/utils/tokenizer.py",
+        "bytes": 5062,
+        "sha256": "62ea3238112382633c4d49490374313b03c6ad466a3fdc26e4ed61aae56df329"
+      },
+      {
+        "path": "third_party/Amphion/utils/topk_sampling.py",
+        "bytes": 3825,
+        "sha256": "f7154bbdec9e90d489f9b065c21774dfdd39a40b1e330182f643d8159b579bb7"
+      },
+      {
+        "path": "third_party/Amphion/utils/trainer_utils.py",
+        "bytes": 536,
+        "sha256": "4f235d5bc97458bd8f2d208808b55795e2b58ef7b533276d1a0041b41bb989fd"
+      },
+      {
+        "path": "third_party/Amphion/utils/util.py",
+        "bytes": 20405,
+        "sha256": "c76d7c78c86740ad6e8a06b4a97c8bb38e4686f4e0458b69a1429a5a2e940bb5"
+      },
+      {
+        "path": "third_party/Amphion/utils/whisper_transcription.py",
+        "bytes": 4658,
+        "sha256": "5b9ab2cc82361dd2ba065ebebc9fa03a5981e37633899d229e779a329343111e"
+      },
+      {
+        "path": "third_party/Amphion/utils/world.py",
+        "bytes": 2555,
+        "sha256": "cd708b83e115febbb492764474c762adbcb6491e172a8d8a04bc5513409e12b6"
+      }
+    ]
+  },
+  "runtime_packages": [
+    {
+      "name": "openai-whisper",
+      "version": "20250625",
+      "url": "https://files.pythonhosted.org/packages/35/8e/d36f8880bcf18ec026a55807d02fe4c7357da9f25aebd92f85178000c0dc/openai_whisper-20250625.tar.gz",
+      "sha256": "37a91a3921809d9f44748ffc73c0a55c9f366c85a3ef5c2ae0cc09540432eb96"
+    },
+    {
+      "name": "more-itertools",
+      "version": "10.8.0",
+      "url": "https://files.pythonhosted.org/packages/a4/8e/469e5a4a2f5855992e425f3cb33804cc07bf18d48f2db061aec61ce50270/more_itertools-10.8.0-py3-none-any.whl",
+      "sha256": "52d4362373dcf7c52546bc4af9a86ee7c4579df9a8dc268be0a2f949d376cc9b"
+    },
+    {
+      "name": "json5",
+      "version": "0.12.1",
+      "url": "https://files.pythonhosted.org/packages/85/e2/05328bd2621be49a6fed9e3030b1e51a2d04537d3f816d211b9cc53c5262/json5-0.12.1-py3-none-any.whl",
+      "sha256": "d9c9b3bc34a5f54d43c35e11ef7cb87d8bdd098c6ace87117a7b7e83e705c1d5"
+    }
+  ],
+  "assets": [
+    {
+      "repo_id": "RMSnow/Vevo2",
+      "revision": "2674843cbaa50aa89ee7ccaf5bb15d6ccf46c6c8",
+      "filename": "tokenizer/contentstyle_fvq16384_12.5hz/model.safetensors",
+      "path": "models/Vevo2/tokenizer/contentstyle_fvq16384_12.5hz/model.safetensors",
+      "bytes": 244781696,
+      "sha256": "bebdcea39e2d0134dbcce193aed0e7b0d393a866346317cd196389e40e9151b0"
+    },
+    {
+      "repo_id": "RMSnow/Vevo2",
+      "revision": "2674843cbaa50aa89ee7ccaf5bb15d6ccf46c6c8",
+      "filename": "acoustic_modeling/fm_emilia101k_singnet7k_repa/model.safetensors",
+      "path": "models/Vevo2/acoustic_modeling/fm_emilia101k_singnet7k_repa/model.safetensors",
+      "bytes": 1451496488,
+      "sha256": "ef3733b3f92cf8f38e32f6d161f58751247b199cffc15cc1562e76c1289a7186"
+    },
+    {
+      "repo_id": "RMSnow/Vevo2",
+      "revision": "2674843cbaa50aa89ee7ccaf5bb15d6ccf46c6c8",
+      "filename": "acoustic_modeling/fm_emilia101k_singnet7k_repa/config.json",
+      "path": "models/Vevo2/acoustic_modeling/fm_emilia101k_singnet7k_repa/config.json",
+      "bytes": 2290,
+      "sha256": "e0ce1432ac20903ec8c65d16794e93c278a11d0a472ab0032241c20b8d07a4db"
+    },
+    {
+      "repo_id": "RMSnow/Vevo2",
+      "revision": "2674843cbaa50aa89ee7ccaf5bb15d6ccf46c6c8",
+      "filename": "acoustic_modeling/fm_emilia101k_singnet7k_repa/whisper_stats.pt",
+      "path": "models/Vevo2/acoustic_modeling/fm_emilia101k_singnet7k_repa/whisper_stats.pt",
+      "bytes": 9215,
+      "sha256": "6117052b3e23e9075a79cc208ecc24328ae2f71a7dd4c9793db7c90a88b4a519"
+    },
+    {
+      "repo_id": "RMSnow/Vevo2",
+      "revision": "2674843cbaa50aa89ee7ccaf5bb15d6ccf46c6c8",
+      "filename": "vocoder/config.json",
+      "path": "models/Vevo2/vocoder/config.json",
+      "bytes": 2069,
+      "sha256": "a6445bcc2182c43d97491b38d79022901f02b0f9fb56aa7a51498d0da8b9767d"
+    },
+    {
+      "repo_id": "RMSnow/Vevo2",
+      "revision": "2674843cbaa50aa89ee7ccaf5bb15d6ccf46c6c8",
+      "filename": "vocoder/model.safetensors",
+      "path": "models/Vevo2/vocoder/model.safetensors",
+      "bytes": 1020206416,
+      "sha256": "5b5d1a46b19351c9a71bd8a5a59dd16be0be2ddefe70d3a0b4915d9a425e56d3"
+    },
+    {
+      "url": "https://openaipublic.azureedge.net/main/whisper/models/345ae4da62f9b3d59415adc60127b97c714f32e89e936602e85993674d08dcb1/medium.pt",
+      "path": "models/Whisper-medium/medium.pt",
+      "sha256": "345ae4da62f9b3d59415adc60127b97c714f32e89e936602e85993674d08dcb1"
+    }
+  ]
+}

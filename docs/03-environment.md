@@ -32,6 +32,14 @@ FFmpeg 需要 libmp3lame。YuE2 的 memory_budget_gib 通过 03 模块配置传�
 
 模型来源和哈希见 [权重参考](../skill/references/weights.md)。仅做 CPU 源码/CLI 回归的轻量环境见 [CONTRIBUTING](../CONTRIBUTING.md)，无需 GPU 或模型。
 
+## 新零样本后端的兼容方式
+
+YingMusic、SoulX、Vevo2 均使用现有 base，不为每个模型创建独立环境。YingMusic 复用已安装依赖；SoulX 只在后端进程内适配旧版 Transformers attention API；Vevo2 在 `third_party/vevo2_runtime` 放置固定版本的 openai-whisper、more-itertools、json5，仅在自己的进程加入 Python 路径，并校验安装文件清单。两种兼容层均不改全局 site-packages，也不直接修改固定上游源码。
+
+公开的 `configs/environments.lock.json` 是历史采集快照，新后端来源及额外依赖见各自 `*_assets.lock.json`，不要为了补上模型名字重写旧环境指纹。2026-11-30 Vevo2 部署前后的 base 包清单逐字节一致；这是本次部署结果，不保证未知环境无需检查即可运行。
+
+使用 [零样本总览](29_zero_shot_backends.md) 中的所选后端预检和入口。非零原编曲移调还需要 Rubber Band R3 与 FFmpeg rubberband 滤镜；零移调不调用该工具。项目可以在 `envs/audio-tools/bin` 提供音频命令，实际可用工具以 PATH 和预检为准。
+
 ## 取证与缓存身份
 
 ```bash

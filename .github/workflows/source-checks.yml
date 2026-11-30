@@ -28,6 +28,12 @@ jobs:
         run: python scripts/check_release.py --tracked
       - name: CPU LoRA workflow contracts
         run: python -m unittest discover -s tests -p 'test_lora*.py' -v
+      - name: CPU YingMusic routing and audio contracts
+        run: python -m unittest discover -s tests -p 'test_yingmusic.py' -v
+      - name: CPU SoulX routing and audio contracts
+        run: python -m unittest discover -s tests -p 'test_soulx.py' -v
+      - name: CPU Vevo2 routing and timeline contracts
+        run: python -m unittest discover -s tests -p 'test_vevo2.py' -v
       - name: Publication checker contracts
         run: python -m unittest discover -s tests -p 'test_release_checks.py' -v
       - name: Install audio tools and CPU PyTorch for cover regressions

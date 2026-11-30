@@ -1,0 +1,21 @@
+# Copy to configs/local/my_cover.yaml and supply real inputs.
+# Keep the original arrangement/key; switch stage 05 with --voice-backend.
+request:
+  name: my_original_cover_v001
+  song: data/raw/songs/my_song.mp3
+  lyrics: data/raw/lyrics/my_song.txt
+  reference: data/raw/references/my_voice/reference.wav
+  reference_start: 0
+  reference_duration: 20
+  arrangement: original
+  transpose: 0
+  seed: 42
+  steps: 30  # Seed-VC only; YingMusic=100, SoulX=32, Vevo2=32 are fixed.
+  gpu: "0"
+  review: false
+modules:
+  02_pitch_adaptation:
+    reference_kind: singing
+  05_voice_conversion:
+    backend: seed_vc  # Also: yingmusic_svc, soulx_singer_svc, vevo2.
+    mode: zero_shot

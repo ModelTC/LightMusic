@@ -5,15 +5,15 @@ import subprocess
 from pathlib import Path
 from ..audio import sha256
 
-ENVIRONMENTS = {'lead_duo': 'base', 'fish_diffusion': 'base', 'rvc': 'base', 'so_vits_svc': 'base', 'sheetsage': 'sheetsage2', 'yue': 'base', 'separator': 'base',
+ENVIRONMENTS = {'vevo2': 'base', 'soulx_singer_svc': 'base', 'yingmusic_svc': 'base', 'lead_duo': 'base', 'fish_diffusion': 'base', 'rvc': 'base', 'so_vits_svc': 'base', 'sheetsage': 'sheetsage2', 'yue': 'base', 'separator': 'base',
                 'seed_vc': 'base', 'rmvpe': 'base', 'review_stems': 'separator',
                 'midi': 'separator', 'analysis': 'separator', 'package': 'separator', 'voice_metrics': 'base'}
 # Existing stage callers also use these environment names for unrelated operations.
 # Route these operations through the same resolver as preflight.
-EXECUTION_BACKENDS = {'lead': 'lead_duo', 'separate': 'separator', 'pitch': 'rmvpe', 'cover': 'yue',
+EXECUTION_BACKENDS = {'convert_vevo2': 'vevo2', 'convert_soulx': 'soulx_singer_svc', 'convert_yingmusic': 'yingmusic_svc', 'lead': 'lead_duo', 'separate': 'separator', 'pitch': 'rmvpe', 'cover': 'yue',
                       'convert': 'seed_vc', 'convert_candidates': 'voice_metrics',
                       'evaluate_voice': 'voice_metrics', 'svc_metrics': 'voice_metrics'}
-BASE_LOCKS = {'lead_duo': 'pitch-base.installed.txt', 'fish_diffusion': 'fish-diffusion-base.installed.txt', 'rvc': 'rvc-base.installed.txt', 'so_vits_svc': 'svc-base.installed.txt',
+BASE_LOCKS = {'vevo2': 'seed-vc-base.installed.txt', 'soulx_singer_svc': 'seed-vc-base.installed.txt', 'yingmusic_svc': 'seed-vc-base.installed.txt', 'lead_duo': 'pitch-base.installed.txt', 'fish_diffusion': 'fish-diffusion-base.installed.txt', 'rvc': 'rvc-base.installed.txt', 'so_vits_svc': 'svc-base.installed.txt',
               'separator': 'pitch-base.installed.txt', 'rmvpe': 'pitch-base.installed.txt',
               'yue': 'yue-base.installed.txt', 'seed_vc': 'seed-vc-base.installed.txt',
               'voice_metrics': 'seed-vc-base.installed.txt'}
@@ -45,6 +45,12 @@ def execution_python(root, environment, operation):
 def resource_data(root, backend):
     """Only the selected model entries; editing another model's lock does not invalidate this stage."""
     root = Path(root)
+    if backend == 'vevo2':
+        return json.loads((root / 'configs/vevo2_assets.lock.json').read_text())
+    if backend == 'soulx_singer_svc':
+        return json.loads((root / 'configs/soulx_singer_svc_assets.lock.json').read_text())
+    if backend == 'yingmusic_svc':
+        return json.loads((root / 'configs/yingmusic_svc_assets.lock.json').read_text())
     if backend == 'lead_duo':
         return json.loads((root / 'configs/lead_duo.lock.json').read_text())
     if backend == 'fish_diffusion':
@@ -83,7 +89,7 @@ def signature(root, backends):
         if backend == 'voice_metrics':
             entry['additional_requirements_sha256'] = sha256(root / 'configs/requirements-voice-adaptation.txt')
         # Small local model implementation files are executable dependencies, too.
-        prefixes = {'fish_diffusion': ('third_party/fish-diffusion/fish_diffusion',), 'rvc': ('third_party/rvc/infer', 'third_party/rvc/tools', 'third_party/rvc/train'), 'so_vits_svc': ('third_party/so-vits-svc',), 'sheetsage': ('models/SheetSage2', 'models/MERT-v2-FullSong'),
+        prefixes = {'vevo2': ('third_party/Amphion',), 'soulx_singer_svc': ('third_party/SoulX-Singer/soulxsinger', 'third_party/SoulX-Singer/preprocess/tools'), 'yingmusic_svc': ('third_party/YingMusic-SVC',), 'fish_diffusion': ('third_party/fish-diffusion/fish_diffusion',), 'rvc': ('third_party/rvc/infer', 'third_party/rvc/tools', 'third_party/rvc/train'), 'so_vits_svc': ('third_party/so-vits-svc',), 'sheetsage': ('models/SheetSage2', 'models/MERT-v2-FullSong'),
                     'yue': ('models/YuE2-3B', 'models/YuE2-Vae', 'third_party/YuE'),
                     'seed_vc': ('third_party/seed-vc',), 'rmvpe': ('third_party/seed-vc/modules',),
                     'voice_metrics': ('third_party/seed-vc/modules',)}.get(backend, ())
@@ -91,6 +97,8 @@ def signature(root, backends):
                  if '__pycache__' not in p.parts and not p.name.startswith('._')
                  and not (backend in {'rmvpe', 'voice_metrics'} and p.name == 'lora.py')]
         entry['upstream_code'] = {str(p.relative_to(root)): sha256(p) for p in sorted(files)}
+        if backend == 'vevo2':
+            entry['runtime_manifest_sha256'] = sha256(root / 'third_party/vevo2_runtime/runtime_manifest.json')
         result[backend] = entry
     return result
 
@@ -98,6 +106,11 @@ def signature(root, backends):
 def requirements(root, backend):
     root = Path(root)
     required = [python_for(root, backend)]
+    if backend in {'yingmusic_svc', 'soulx_singer_svc', 'vevo2'}:
+        lock = resource_data(root, backend)
+        required += [root / a['path'] for a in lock['assets'] + lock['source']['files']]
+    if backend == 'vevo2':
+        required += [root / 'third_party/vevo2_runtime/runtime_manifest.json']
     if backend == 'lead_duo':
         required += [root / a['path'] for a in resource_data(root, backend)['assets']]
     if backend == 'fish_diffusion':
@@ -143,9 +156,20 @@ def preflight(root, backends=(), mp3=False):
     for backend in sorted(set(backends)):
         command = [str(python_for(root, backend)), '-c',
                    'import importlib; ' + '; '.join('importlib.import_module(' + repr(name) + ')' for name in IMPORTS[backend])]
+        if backend == 'vevo2':
+            command[-1] = 'from music_cover.backends.vevo2_compat import preflight; preflight()'
         result = subprocess.run(command, capture_output=True, text=True, timeout=90)
         if result.returncode:
             raise RuntimeError(f'{backend} environment imports failed:\n{result.stderr[-2000:]}')
+    if 'vevo2' in backends:
+        from ..vevo2 import check_assets as check_vevo2_assets
+        check_vevo2_assets(root)
+    if 'soulx_singer_svc' in backends:
+        from ..soulx import check_assets as check_soulx_assets
+        check_soulx_assets(root)
+    if 'yingmusic_svc' in backends:
+        from ..yingmusic import check_assets as check_yingmusic_assets
+        check_yingmusic_assets(root)
     if 'fish_diffusion' in backends:
         from ..fish import check_assets as check_fish_assets
         check_fish_assets(root)
@@ -163,6 +187,9 @@ def preflight(root, backends=(), mp3=False):
 
 
 IMPORTS = {
+    'vevo2': ['torch', 'soundfile'],
+    'soulx_singer_svc': ['torch', 'torchaudio', 'numpy', 'librosa', 'soundfile', 'omegaconf', 'accelerate', 'transformers.models.llama.modeling_llama', 'transformers.models.whisper.modeling_whisper'],
+    'yingmusic_svc': ['torch', 'torchaudio', 'librosa', 'yaml', 'munch', 'dac.nn.quantize', 'transformers.models.whisper.modeling_whisper', 'torchaudio.sox_effects'],
     'lead_duo': ['torch', 'soundfile', 'yaml', 'numpy', 'einops', 'beartype', 'rotary_embedding_torch'],
     'fish_diffusion': ['torch', 'torchaudio', 'pytorch_lightning', 'mmengine', 'parselmouth', 'loralib', 'wandb', 'transformers.models.hubert.modeling_hubert'],
     'rvc': ['torch', 'torchaudio', 'transformers.models.hubert.modeling_hubert', 'librosa', 'soundfile', 'faiss'],

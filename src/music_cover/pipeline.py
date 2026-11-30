@@ -126,7 +126,7 @@ def main():
     parser.add_argument('--arrangement', choices=['generated', 'original'], help='生成新编曲或保留原编曲')
     parser.add_argument('--review', action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument('--preflight', action='store_true', help='只检查选中模块的依赖')
-    parser.add_argument('--voice-backend', choices=['seed_vc', 'so_vits_svc', 'rvc', 'fish_diffusion'])
+    parser.add_argument('--voice-backend', choices=['seed_vc', 'so_vits_svc', 'rvc', 'fish_diffusion', 'yingmusic_svc', 'soulx_singer_svc', 'vevo2'], help='Official presets: YingMusic 100 steps; SoulX/Vevo2 32 steps')
     parser.add_argument('--voice-mode', choices=['zero_shot', 'finetuned', 'lora'])
     parser.add_argument('--voice-reference-policy', choices=['task', 'profile'], help='LoRA only: explicitly use the exported reference when reusing an arrangement')
     parser.add_argument('--voice-profile', help='已导出的音色版本 voice.json，须与所选后端一致')

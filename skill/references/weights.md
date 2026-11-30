@@ -124,3 +124,15 @@ envs/base/bin/python scripts/setup/setup_voice_training.py --scope all --check-o
 ## Seed-VC V1 LoRA
 
 LoRA 复用上面的 V1 44.1 kHz/F0 底模和公共辅助权重，不下载 V2。新训练仍需训练与评估附加资产；人物导出包必须携带 adapter、参考、配置与底模绑定信息。首次部署运行 `python3 scripts/setup/apply_seed_vc_lora.py`，之后用 `--check` 核验主仓库补丁；操作步骤见 [LoRA 手册](../../docs/25_seedvc_lora_manual.md)。
+
+## 可选 05 参考音频零样本后端
+
+| 后端 | 初始化的固定子模块 | 下载器 | 资产身份与说明 |
+|---|---|---|---|
+| YingMusic-SVC | `third_party/YingMusic-SVC` | `scripts/setup/download_yingmusic_svc.py` | [资产锁](../../configs/yingmusic_svc_assets.lock.json)：完整主模型与共享 Whisper-small、RMVPE、CAMPPlus、BigVGAN |
+| SoulX-Singer-SVC | `third_party/SoulX-Singer` | `scripts/setup/download_soulx_singer_svc.py` | [资产锁](../../configs/soulx_singer_svc_assets.lock.json)：SVC 主模型、Whisper-base、RMVPE |
+| Vevo2 FM-only | `third_party/Amphion` | `scripts/setup/download_vevo2.py` | [资产锁](../../configs/vevo2_assets.lock.json)：内容/风格 tokenizer、FM、Vocos、OpenAI Whisper medium 及补充包 |
+
+使用 `git submodule update --init <表中路径>`，加载 `scripts/environment.sh` 后，以 `envs/base/bin/python <表中下载器>` 运行所需下载器。三个下载器使用固定版本和 SHA256，并拒绝覆盖不匹配文件。Vevo2 的补充包只安装到 `third_party/vevo2_runtime`；不把该目录提交 Git，也不全局加入 PYTHONPATH。
+
+Whisper 三种规格不可互换，SoulX 不能改用 SVS checkpoint，Vevo2 当前不下载 AR 路线。完整部署与预检命令见 [总览](../../docs/29_zero_shot_backends.md)，后端细节见 [YingMusic](../../docs/26_yingmusic_svc.md)、[SoulX](../../docs/27_soulx_singer_svc.md)、[Vevo2](../../docs/28_vevo2_svc.md)。
