@@ -60,6 +60,8 @@ bash scripts/setup/macos.sh
 bash scripts/setup/macos.sh --help
 ```
 
+如果单个环境目录是软链，安装脚本只核对所选路线的锁定版本，并保留共享环境中的额外包。版本不符时，改用项目自有环境，或单独更新共享环境。
+
 下载完整生成编曲和评审所需的资产时，在项目根目录运行以下命令。已有部署可直接对所选阶段运行预检。评审安装命令按仓库锁文件校验 Demucs 和 Basic Pitch，说话人评估只需 evaluation 权重。
 
 ```bash
@@ -82,7 +84,7 @@ bash scripts/run_baseline.sh --resume runs/mac-demo --stage 05 --device mps
 
 Apple M5 上的整曲换声已验证 Seed-VC V1 和 YingMusic-SVC。
 
-安装脚本在 `envs/mps-optimized` 组装所选路线的 YuE、Seed-VC 或 YingMusic-SVC 推理代码。更新子模块或其兼容补丁后，运行 `envs/control/bin/python scripts/setup/prepare_macos_runtime.py` 重新组装模型源码。各阶段的 `command.json` 记录实际解释器和参数。MPS 模型子进程将前向设备、耗时和采样得到的内存峰值写入各自的 `runtime-<operation>.json`，控制程序将每次调用的记录保存在 `command.json` 对应的 `backend_commands` 条目中。09 转谱使用 ONNX Runtime 的 CPU 执行器。
+安装脚本在 `envs/mps-optimized` 组装所选路线的 YuE、Seed-VC 或 YingMusic-SVC 推理代码。组装以当前 LightMusic 提交记录的子模块版本为准。本地实验分支不会改变组装版本。如缺少锁定的提交，请先用 `git submodule update --init` 同步所需子模块。更新子模块或其兼容补丁后，运行 `envs/control/bin/python scripts/setup/prepare_macos_runtime.py` 重新组装模型源码。各阶段的 `command.json` 记录实际解释器和参数。MPS 模型子进程将前向设备、耗时和采样得到的内存峰值写入各自的 `runtime-<operation>.json`，控制程序将每次调用的记录保存在 `command.json` 对应的 `backend_commands` 条目中。09 转谱使用 ONNX Runtime 的 CPU 执行器。
 
 原编曲非零移调使用 Rubber Band R3 处理主唱，并通过 FFmpeg 的 rubberband 滤镜分别处理伴唱和伴奏。Homebrew 环境可用下列命令启用这两项工具。
 

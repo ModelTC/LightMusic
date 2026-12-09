@@ -5,6 +5,7 @@ decide capabilities on behalf of the isolated model environments.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import importlib.metadata
 import math
 import os
@@ -20,10 +21,6 @@ DEVICE_OPERATIONS = {
     'cover', 'convert', 'convert_yingmusic', 'separate', 'lead', 'pitch',
     'transcribe', 'transcribe_final', 'review_stems', 'evaluate_voice',
 }
-
-
-def cuda_environment(gpu):
-    return {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu if gpu is not None else CUDA_DEFAULT_GPU)}
 
 
 def resolve_device(requested="auto"):
@@ -147,6 +144,23 @@ class ForwardAudit:
 
     def __exit__(self, *exc):
         self.handle.remove()
+
+
+@contextmanager
+def inference_runtime(device, budget, output, operation):
+    if device != 'mps':
+        yield
+        return
+    from .common.io import write_json
+    monitor = MemoryMonitor(device, budget)
+    audit = ForwardAudit(device)
+    try:
+        with monitor, audit:
+            yield
+        if not audit.layers:
+            raise RuntimeError('No learned-layer MPS forward observed')
+    finally:
+        write_json(output / f'runtime-{operation}.json', {**monitor.report(), 'forward_layers': audit.layers})
 
 
 def inference_device(name):

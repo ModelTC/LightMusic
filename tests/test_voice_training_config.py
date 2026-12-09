@@ -73,7 +73,7 @@ class TrainingConfigTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.argv = fixture(self.root)
         self.args = config.parser().parse_args(self.argv)
         self.patch = patch.object(config, "ROOT", self.root)
@@ -155,7 +155,7 @@ class TrainingConfigTests(unittest.TestCase):
     def test_cwd_and_project_relocation(self):
         original, _, _ = config.build_config(self.args)
         with tempfile.TemporaryDirectory() as directory:
-            relocated = Path(directory) / "different-mount/project"
+            relocated = Path(directory).resolve() / "different-mount/project"
             shutil.copytree(self.root, relocated)
             old = Path.cwd()
             try:

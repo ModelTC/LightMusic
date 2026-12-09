@@ -6,15 +6,27 @@ import subprocess
 import sys
 import tempfile
 
-from apply_macos_patches import PATCH_DIRECTORY, PATCHES, REVISIONS, ROOT, apply
+from apply_macos_patches import PATCH_DIRECTORY, PATCHES, ROOT, apply
 
 sys.path.insert(0, str(ROOT / "src"))
 from music_cover.common.macos import WORKSPACE
 
 
 def prepare():
-    projects = {name: revision for name, revision in REVISIONS.items()
-                if (ROOT / "third_party" / name / ".git").exists()}
+    if (ROOT / "envs").is_symlink():
+        raise ValueError("Private MPS sources require a project-owned envs directory")
+    projects = {}
+    for name in dict.fromkeys(name for name, _ in PATCHES):
+        source = ROOT / "third_party" / name
+        if not (source / ".git").exists():
+            continue
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"HEAD:third_party/{name}"], cwd=ROOT, text=True).strip()
+        actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+        if actual != revision:
+            print(f"{name}: local checkout is {actual}; using LightMusic pin {revision} for MPS",
+                  file=sys.stderr)
+        projects[name] = revision
     lora = ROOT / "patches/seed-vc-lora-v1/implementation.patch"
     digest = hashlib.sha256(lora.read_bytes())
     for name, patch in PATCHES:

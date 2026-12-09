@@ -18,7 +18,7 @@ import test_rvc
 class ConfigTools(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name); fixture(self.root)
+        self.root = Path(self.temp.name).resolve(); fixture(self.root)
         # Dataset and RVC config generation must not depend on Seed-VC assets.
         shutil.rmtree(self.root/'models/Seed-VC')
         for module in (data_tool, rvc_tool, voice_training):
@@ -171,7 +171,7 @@ class Preflight(unittest.TestCase):
         from music_cover import rvc_preflight as check
         from music_cover.audio import sha256
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); (root/'configs').mkdir(); asset = root/'embedding'; asset.write_bytes(b'weights')
+            root = Path(directory).resolve(); (root/'configs').mkdir(); asset = root/'embedding'; asset.write_bytes(b'weights')
             (root/'configs/voice_training_assets.lock.json').write_text(json.dumps({'assets':[
                 {'scope':'evaluation','path':'embedding','sha256':sha256(asset)}]}))
             torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True, get_device_name=lambda n: 'GPU'))

@@ -12,12 +12,12 @@ import yaml
 
 from .audio import sha256
 from .engine import Pipeline
-from .runtime import CUDA_DEFAULT_GPU, cuda_environment, memory_budget
+from .runtime import CUDA_DEFAULT_GPU, memory_budget
 from .common.io import write_json
 from .common.lyrics import clean_lyrics
 from .common.voice_config import stage_artifacts
 from .common.paths import ROOT, RunPaths
-from .common.resources import environment_for, preflight as check_resources
+from .common.resources import backend_environment, environment_for, preflight as check_resources
 from .modules import load_modules, IDS, active_ids, normalize
 from .voice import merge_voice_config
 
@@ -245,7 +245,7 @@ def main():
                 from .voice import resolve_voice
                 c = configs['05_voice_conversion']
                 resolve_voice(c['mode'], c['voice_profile'], backend=c['backend'])
-            environment = cuda_environment(request['gpu']) if request['device'] == 'cuda' else None
+            environment = backend_environment(ROOT, request)
             check_resources(ROOT, selected_backends, mp3='06_mix' in selected,
                             device=request['device'], environment=environment)
             if '04_vocal_separation' in selected and request.get('arrangement') == 'original':

@@ -186,7 +186,9 @@ class RuntimeTests(unittest.TestCase):
              patch('music_cover.runtime.resolve_device', side_effect=AssertionError('controller imported torch')), \
              patch.object(pipeline, 'check_resources') as check:
             pipeline.main()
-            self.assertEqual(check.call_args.kwargs['environment']['CUDA_VISIBLE_DEVICES'], '2')
+            env = check.call_args.kwargs['environment']
+            self.assertEqual(env['CUDA_VISIBLE_DEVICES'], '2')
+            self.assertNotIn('mps-optimized', env['PYTHONPATH'])
             self.assertEqual(os.environ['CUDA_VISIBLE_DEVICES'], '')
 
     def test_final_score_preflight_selects_sheetsage_on_mps(self):
@@ -196,6 +198,36 @@ class RuntimeTests(unittest.TestCase):
             pipeline.main()
         self.assertEqual(check.call_args.args[1], {'sheetsage'})
         self.assertEqual(check.call_args.kwargs['device'], 'mps')
+
+    def test_yue_preflight_uses_the_same_private_source_as_inference(self):
+        from music_cover import pipeline
+        from music_cover.common.macos import vendor_root
+        argv = ['pipeline', '--demo', '--device', 'mps', '--stage', '03', '--preflight']
+        with patch.object(sys, 'argv', argv), patch.object(pipeline, 'check_resources') as check:
+            pipeline.main()
+        env = check.call_args.kwargs['environment']
+        self.assertEqual(Path(env['PYTHONPATH'].split(os.pathsep)[0]),
+                         vendor_root(pipeline.ROOT, 'mps') / 'third_party/YuE/src')
+        self.assertEqual(env['PYTORCH_ENABLE_MPS_FALLBACK'], '0')
+        self.assertNotIn('CUDA_VISIBLE_DEVICES', env)
+
+    def test_unavailable_device_only_blocks_required_inference(self):
+        from music_cover.backends.cli import main
+        for device in ('cuda', 'mps'):
+            with self.subTest(device=device), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                request = output / 'request.json'
+                request.write_text('{}')
+                options = ['--device', device, '--request', str(request), '--output', directory]
+                with patch('music_cover.runtime.resolve_device', side_effect=RuntimeError('GPU unavailable')):
+                    with patch.object(sys, 'argv', ['cli', 'evaluate_voice', *options]):
+                        main()
+                    with patch.object(sys, 'argv', ['cli', 'cover', *options]), self.assertRaisesRegex(RuntimeError, 'GPU unavailable'):
+                        main()
+                report = json.loads((output / 'voice_conversion_evaluation.json').read_text())
+                self.assertEqual(report['evaluation_status'], 'failed')
+                self.assertIn('GPU unavailable', report['evaluation_error'])
+                self.assertFalse(report['assessment']['blocks_delivery'])
 
     def test_optional_voice_evaluation_failure_allows_delivery_on_mps(self):
         from music_cover.backends.cli import main
@@ -212,6 +244,16 @@ class RuntimeTests(unittest.TestCase):
             report = json.loads((output / 'voice_conversion_evaluation.json').read_text())
             self.assertEqual(report['evaluation_status'], 'failed')
             self.assertFalse(report['assessment']['blocks_delivery'])
+
+    def test_standalone_conversion_and_separator_keep_upstream_device_selection(self):
+        from music_cover.backends.cli import main
+        with tempfile.TemporaryDirectory() as output:
+            for operation, handler in [('separate', 'separator.separate'), ('convert', 'seed_vc.convert')]:
+                with self.subTest(operation=operation), patch.object(sys, 'argv', ['cli', operation, '--output', output]), \
+                     patch('music_cover.backends.' + handler) as run, \
+                     patch('music_cover.runtime.resolve_device', side_effect=AssertionError('forced GPU')):
+                    main()
+                    self.assertIsNone(run.call_args.args[0].device)
 
     def test_backend_request_does_not_ignore_explicit_mps_options(self):
         from music_cover.backends.cli import main

@@ -46,11 +46,11 @@ def main():
     parser.add_argument('--checkpoint')
     parser.add_argument('--model-config')
     args = parser.parse_args()
-    from ..runtime import DEVICE_OPERATIONS, ForwardAudit, MemoryMonitor, memory_budget, resolve_device
+    from ..runtime import DEVICE_OPERATIONS, inference_runtime, memory_budget, resolve_device
     module, function, request_api = OPERATIONS[args.stage]
     device_aware = args.stage in DEVICE_OPERATIONS
-    if not device_aware and (args.device is not None or args.memory_budget_gib is not None):
-        parser.error(f'{args.stage} does not accept --device or --memory-budget-gib')
+    if not device_aware and args.device is not None:
+        parser.error(f'{args.stage} does not accept --device')
     Path(args.output).mkdir(parents=True, exist_ok=True)
     function = getattr(importlib.import_module('music_cover.backends.' + module), function)
     start = time.monotonic()
@@ -62,27 +62,22 @@ def main():
     else:
         arguments = (args,)
 
-    if device_aware:
+    if args.stage == 'evaluate_voice':
+        # Optional evaluation owns its failure report, including device setup.
+        function(*arguments, device=args.device or 'cuda', budget=args.memory_budget_gib)
+    elif args.device is None and args.stage in {'separate', 'convert'}:
+        # The standalone backends historically let their upstream libraries select the device.
+        function(*arguments)
+    elif device_aware:
         args.device = resolve_device(args.device or 'cuda')
         if request_api:
             request['device'] = args.device
-        if args.device == 'cuda' and args.stage != 'cover' and args.memory_budget_gib is not None:
-            parser.error(f'{args.stage} does not support --memory-budget-gib on CUDA')
-        args.memory_budget_gib = memory_budget(args.memory_budget_gib, args.device)
-    if device_aware and args.device == 'mps':
-        if args.stage == 'review_stems':
+        if args.device == 'mps' or args.stage == 'cover':
+            args.memory_budget_gib = memory_budget(args.memory_budget_gib, args.device)
+        if args.stage == 'review_stems' and args.device == 'mps':
             request['memory_budget_gib'] = args.memory_budget_gib
-        monitor = MemoryMonitor(args.device, args.memory_budget_gib)
-        audit = ForwardAudit(args.device)
-        try:
-            with monitor, audit:
-                result = function(*arguments)
-            diagnostic_failed = args.stage == 'evaluate_voice' and result['evaluation_status'] == 'failed'
-            if not audit.layers and not diagnostic_failed:
-                raise RuntimeError('No learned-layer MPS forward observed')
-        finally:
-            from ..common.io import write_json
-            write_json(Path(args.output) / f'runtime-{args.stage}.json', {**monitor.report(), 'forward_layers': audit.layers})
+        with inference_runtime(args.device, args.memory_budget_gib, Path(args.output), args.stage):
+            function(*arguments)
     else:
         function(*arguments)
     print(json.dumps({'stage': args.stage, 'wall_seconds': time.monotonic() - start}), flush=True)

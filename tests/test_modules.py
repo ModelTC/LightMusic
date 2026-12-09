@@ -16,7 +16,7 @@ from music_cover.common.paths import ROOT, read_run_state
 class ModularExecutionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         (self.root / 'src/music_cover/common').mkdir(parents=True)
         shutil.copyfile(ROOT / 'src/music_cover/common/io.py', self.root / 'src/music_cover/common/io.py')
         self.input = self.root / 'input.txt'
@@ -184,7 +184,7 @@ class ModularExecutionTests(unittest.TestCase):
         markers = {str(p.relative_to(self.root)): p.read_bytes() for p in (self.root / 'run').rglob('outputs.json')}
         moved = tempfile.TemporaryDirectory()
         self.addCleanup(moved.cleanup)
-        new_root = Path(moved.name) / 'renamed_checkout'
+        new_root = Path(moved.name).resolve() / 'renamed_checkout'
         shutil.copytree(self.root, new_root)
         shutil.rmtree(self.root)
         self.root = new_root
@@ -264,7 +264,7 @@ class DisabledPitchTests(unittest.TestCase):
     def test_zero_transpose_preserves_score_without_loading_models(self):
         from music_cover.modules import pitch_adaptation
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             source = root / 'source.abc'
             source.write_text('X:1\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nV:Vocal\nC D E F|\n')
             out = root / 'artifacts'

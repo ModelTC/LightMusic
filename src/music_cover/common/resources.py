@@ -5,17 +5,20 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
-from ..runtime import PROBE_TIMEOUT
-from .macos import ENVIRONMENTS as MAC_ENVIRONMENTS, lock_path, vendor_root
+from ..runtime import CUDA_DEFAULT_GPU, PROBE_TIMEOUT
+from .macos import ENVIRONMENTS as MAC_ENVIRONMENTS, lock_path, vendor_root, yue_source
 
 ENVIRONMENTS = {'vevo2': 'base', 'soulx_singer_svc': 'base', 'yingmusic_svc': 'base', 'lead_duo': 'base', 'fish_diffusion': 'base', 'rvc': 'base', 'so_vits_svc': 'base', 'sheetsage': 'sheetsage2', 'yue': 'base', 'separator': 'base',
                 'seed_vc': 'base', 'rmvpe': 'base', 'review_stems': 'separator',
                 'midi': 'separator', 'analysis': 'separator', 'package': 'separator', 'voice_metrics': 'base'}
 # Existing stage callers also use these environment names for unrelated operations.
 # Route these operations through the same resolver as preflight.
-EXECUTION_BACKENDS = {'transcribe': 'sheetsage', 'transcribe_final': 'sheetsage', 'review_stems': 'review_stems', 'review_midi': 'midi', 'review_package': 'package', 'evaluate': 'analysis', 'validate_delivery': 'analysis', 'convert_vevo2': 'vevo2', 'convert_soulx': 'soulx_singer_svc', 'convert_yingmusic': 'yingmusic_svc', 'lead': 'lead_duo', 'separate': 'separator', 'pitch': 'rmvpe', 'cover': 'yue',
+EXECUTION_BACKENDS = {'convert_vevo2': 'vevo2', 'convert_soulx': 'soulx_singer_svc', 'convert_yingmusic': 'yingmusic_svc', 'lead': 'lead_duo', 'separate': 'separator', 'pitch': 'rmvpe', 'cover': 'yue',
                       'convert': 'seed_vc', 'convert_candidates': 'voice_metrics',
                       'evaluate_voice': 'voice_metrics', 'svc_metrics': 'voice_metrics'}
+MPS_EXECUTION_BACKENDS = {**EXECUTION_BACKENDS, 'transcribe': 'sheetsage', 'transcribe_final': 'sheetsage',
+                          'review_stems': 'review_stems', 'review_midi': 'midi', 'review_package': 'package',
+                          'evaluate': 'analysis', 'validate_delivery': 'analysis'}
 BASE_LOCKS = {'vevo2': 'seed-vc-base.installed.txt', 'soulx_singer_svc': 'seed-vc-base.installed.txt', 'yingmusic_svc': 'seed-vc-base.installed.txt', 'lead_duo': 'pitch-base.installed.txt', 'fish_diffusion': 'fish-diffusion-base.installed.txt', 'rvc': 'rvc-base.installed.txt', 'so_vits_svc': 'svc-base.installed.txt',
               'separator': 'pitch-base.installed.txt', 'rmvpe': 'pitch-base.installed.txt',
               'yue': 'yue-base.installed.txt', 'seed_vc': 'seed-vc-base.installed.txt',
@@ -32,6 +35,26 @@ MPS_ENVIRONMENTS = {'sheetsage': 'sheetsage2', 'yue': 'yue2', 'separator': 'sepa
                     'seed_vc': 'seed-vc', 'rmvpe': 'seed-vc', 'lead_duo': 'separator',
                     'analysis': 'review', 'package': 'review', 'midi': 'review',
                     'review_stems': 'review', 'voice_metrics': 'voice-metrics', 'yingmusic_svc': 'seed-vc'}
+
+
+def backend_environment(root, request):
+    env = os.environ.copy()
+    paths = [str(root / 'src')]
+    if request.get('device', 'cuda') == 'mps':
+        paths.insert(0, str(yue_source(root)))
+        env.pop('CUDA_VISIBLE_DEVICES', None)
+        env['PYTORCH_ENABLE_MPS_FALLBACK'] = '0'
+    else:
+        gpu = request.get('gpu')
+        env['CUDA_VISIBLE_DEVICES'] = str(CUDA_DEFAULT_GPU if gpu is None else gpu)
+    if env.get('PYTHONPATH'):
+        paths.append(env['PYTHONPATH'])
+    env.update({'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4',
+                'HF_HOME': str(root / 'cache/huggingface'), 'HF_HUB_DOWNLOAD_TIMEOUT': '180',
+                'HF_HUB_ETAG_TIMEOUT': '60', 'TOKENIZERS_PARALLELISM': 'false', 'PYTHONUNBUFFERED': '1',
+                'USE_TF': '0', 'USE_FLAX': '0', 'TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD': '1',
+                'PYTHONPATH': os.pathsep.join(paths)})
+    return env
 
 
 def environment_for(backend, device):
@@ -52,10 +75,9 @@ def python_for(root, backend, device='cuda'):
 
 def execution_python(root, environment, operation, device="cuda"):
     """Keep stage execution and preflight aligned without moving other backends."""
-    if operation == 'validate_delivery' and environment == 'control':
-        return Path(root) / 'envs/control/bin/python'
-    if operation in EXECUTION_BACKENDS:
-        return python_for(root, EXECUTION_BACKENDS[operation], device)
+    backends = MPS_EXECUTION_BACKENDS if device == 'mps' else EXECUTION_BACKENDS
+    if operation in backends and not (operation == 'validate_delivery' and environment == 'control'):
+        return python_for(root, backends[operation], device)
     prefix = Path(environment)
     if not prefix.is_absolute():
         prefix = Path(root) / 'envs' / prefix
@@ -228,7 +250,7 @@ def preflight(root, backends=(), mp3=False, device="cuda", *, environment=None):
     for backend in sorted(set(backends)):
         name = environment_for(backend, device)
         key = name if device == 'mps' else backend
-        if device == 'mps' and backend not in {'analysis', 'package', 'midi'}:
+        if device == 'mps' and backend not in {'analysis', 'package', 'midi', 'voice_metrics'}:
             gpu_environments.add(key)
         imports = environments.setdefault(key, (python_for(root, backend, device), {}))[1]
         imports.update(dict.fromkeys(IMPORTS[backend]))
@@ -236,8 +258,8 @@ def preflight(root, backends=(), mp3=False, device="cuda", *, environment=None):
             imports.pop('torchaudio.sox_effects', None)
     for name, (interpreter, imports) in environments.items():
         code = 'import importlib; ' + '; '.join(f'importlib.import_module({module!r})' for module in imports)
-        if 'vevo2' in backends and interpreter == python_for(root, 'vevo2', device):
-            code += '; from music_cover.backends.vevo2_compat import preflight; preflight()'
+        if name == 'vevo2':
+            code = 'from music_cover.backends.vevo2_compat import preflight; preflight()'
         options = {'env': environment}
         if name in gpu_environments:
             code += ('; import torch; import json; from music_cover.runtime import probe; '

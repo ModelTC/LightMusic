@@ -21,7 +21,7 @@ from music_cover import lora_training as training
 class LoRAIntegration(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
         self.base = self.root / 'base.pth'; self.base.write_bytes(b'base')
         self.folder = self.root / 'voice'; self.folder.mkdir()
         sf.write(self.folder / 'reference.wav', np.sin(np.arange(44100) * .1).astype('float32') * .1, 44100, subtype='FLOAT')

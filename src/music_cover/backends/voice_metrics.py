@@ -100,9 +100,15 @@ class VoiceMetrics:
         return result
 
 
-def evaluate_voice(request, output):
+def evaluate_voice(request, output, *, device=None, budget=None):
+    from ..runtime import inference_runtime, memory_budget, resolve_device
     try:
-        result = VoiceMetrics(device=request.get('device', 'cuda')).compare(request['source'], request['converted'], [request['reference']], Path(output) / 'voice_diagnostics')
+        device = resolve_device(device or request.get('device', 'cuda'))
+        if device == 'mps':
+            budget = memory_budget(budget, device)
+        with inference_runtime(device, budget, Path(output), 'evaluate_voice'):
+            result = VoiceMetrics(device=device).compare(
+                request['source'], request['converted'], [request['reference']], Path(output) / 'voice_diagnostics')
         result['evaluation_status'] = 'succeeded'
     except Exception as error:
         result = {'evaluation_status':'failed', 'evaluation_error':f'{type(error).__name__}: {error}',

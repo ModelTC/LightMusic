@@ -25,7 +25,7 @@ class TrainingConfigTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         fixture(self.root)
         shutil.rmtree(self.root / 'models/Seed-VC')
         for module in (tool, svc_training, voice_data_config, voice_training):
@@ -118,7 +118,7 @@ class TrainingConfigTests(unittest.TestCase):
     def test_config_generation_is_cwd_and_mount_independent(self):
         original, _, _ = self.build()
         with tempfile.TemporaryDirectory() as directory:
-            moved = Path(directory)/'different-mount/project'
+            moved = Path(directory).resolve()/'different-mount/project'
             shutil.copytree(self.root, moved)
             cwd = Path.cwd()
             try:
@@ -160,7 +160,7 @@ class TrainingConfigTests(unittest.TestCase):
 class InferenceConfigTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(); self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name); self.folder = self.root/'models/voices/singer/so_vits_svc/manual'
+        self.root = Path(temporary.name).resolve(); self.folder = self.root/'models/voices/singer/so_vits_svc/manual'
         self.folder.mkdir(parents=True)
         patcher = patch.object(tool, 'ROOT', self.root); patcher.start(); self.addCleanup(patcher.stop)
         config = {'data': {'sampling_rate': 44100, 'hop_length': 512},

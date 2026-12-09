@@ -4,7 +4,6 @@ import contextlib
 import datetime as dt
 import fcntl
 import json
-import os
 import platform
 import shutil
 import subprocess
@@ -18,7 +17,7 @@ from .common.io import identity, write_json, artifact_paths
 from .common.paths import ROOT, RunPaths
 from .common import resources
 from .modules import load_modules, active_ids
-from .runtime import DEVICE_OPERATIONS, cuda_environment, memory_budget
+from .runtime import DEVICE_OPERATIONS, memory_budget
 
 SCHEMA_VERSION = 2
 CONTRACT_VERSION = 1
@@ -74,18 +73,7 @@ class Pipeline:
         self.resolved = {}
         self.events = []
         self.runtime_cache = {}
-        self.environment = cuda_environment(request.get('gpu'))
-        self.environment.update({'OMP_NUM_THREADS': '4',
-            'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'HF_HOME': str(self.root / 'cache/huggingface'),
-            'HF_HUB_DOWNLOAD_TIMEOUT': '180', 'HF_HUB_ETAG_TIMEOUT': '60', 'TOKENIZERS_PARALLELISM': 'false',
-            'PYTHONUNBUFFERED': '1', 'USE_TF': '0', 'USE_FLAX': '0', 'TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD': '1',
-            'PYTHONPATH': str(self.root / 'src') + os.pathsep + self.environment.get('PYTHONPATH', '')})
-        if request.get('device') == 'mps':
-            from .common.macos import vendor_root
-            yue_source = vendor_root(self.root, 'mps') / 'third_party/YuE/src'
-            self.environment['PYTHONPATH'] = str(yue_source) + os.pathsep + self.environment['PYTHONPATH']
-            self.environment.pop('CUDA_VISIBLE_DEVICES', None)
-            self.environment['PYTORCH_ENABLE_MPS_FALLBACK'] = '0'
+        self.environment = resources.backend_environment(self.root, request)
         self.current = None
 
     def close(self): self.lock.close()
@@ -184,11 +172,11 @@ class Pipeline:
     def execute(self, env, operation, output, *arguments):
         output = Path(output).resolve()
         output.mkdir(parents=True, exist_ok=True)
-        interpreter = resources.execution_python(self.root, env, operation, self.request.get("device", "cuda"))
-        environment = str(interpreter.parent.parent) if operation in resources.EXECUTION_BACKENDS else env
+        device = self.request.get('device', 'cuda')
+        interpreter = resources.execution_python(self.root, env, operation, device)
+        environment = str(interpreter.parent.parent) if device == 'mps' or operation in resources.EXECUTION_BACKENDS else env
         command = [str(interpreter), '-m', 'music_cover.backends.cli', operation,
                    '--output', str(output), *map(str, arguments)]
-        device = self.request.get('device', 'cuda')
         uses_device = operation in DEVICE_OPERATIONS
         if uses_device:
             command.extend(['--device', device])

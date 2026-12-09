@@ -18,3 +18,8 @@ def lock_path(root, name):
 
 def vendor_root(root, device):
     return root / WORKSPACE if device == 'mps' else root
+
+
+
+def yue_source(root):
+    return root / WORKSPACE / 'third_party/YuE/src'

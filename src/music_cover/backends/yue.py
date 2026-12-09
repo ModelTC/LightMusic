@@ -24,9 +24,11 @@ def cover_token_budget(score_seconds, prefix_tokens, context=24576, tokens_per_s
 
 def cover(args):
     cover_start = time.monotonic()
-    import numpy as np
-    from yue2 import YuE2Pipeline, SemanticResult, SongResult
-    from yue2.storage import identity
+    if args.device == 'mps':
+        import sys
+        from ..common.macos import yue_source
+        sys.path.insert(0, str(yue_source(ROOT)))
+    from yue2 import YuE2Pipeline
     from music_cover.pitch import abc_tools
     request = json.loads(Path(args.request).read_text())
     request["abc"] = Path(args.score).read_text()
@@ -52,6 +54,9 @@ def cover(args):
             if any(result.truncated.values()):
                 raise RuntimeError(f"YuE2 result truncated: {result.truncated}")
             return
+        import numpy as np
+        from yue2 import SemanticResult, SongResult
+        from yue2.storage import identity
         config = pipeline.effective_config(plan.request, semantic_sampling={"max_tokens": budget["semantic_max_tokens"]})
         request_id = identity({"request": plan.request.to_dict(), "config": config, "weights": pipeline.weights})
         # Keep costly intermediate results even if a later phase runs out of
