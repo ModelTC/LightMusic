@@ -39,6 +39,8 @@ Stop at `--until 06_mix` for the first finished song. `--no-review` skips 07–0
 
 ## Get the code and prepare dependencies
 
+On Apple Silicon, use `--device mps` with the native workflow. The Mac setup covers Seed-VC V1 and YingMusic-SVC zero-shot voice conversion. [Mac setup and demo](docs/03-environment.md#apple-silicon-本机推理)
+
 ```bash
 git clone --branch main https://github.com/ModelTC/LightMusic.git
 cd LightMusic

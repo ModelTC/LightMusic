@@ -30,7 +30,11 @@ def digest(path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--local-assets", type=Path)
+    parser.add_argument("--locked", action="store_true",
+                        help="Install the pinned review assets and retain the repository's environment snapshot")
     args = parser.parse_args()
+    lock_path = ROOT / "configs/review_models.lock.json"
+    expected = {a["path"]: a["sha256"] for a in json.loads(lock_path.read_text())["assets"]} if args.locked else {}
     records = []
     for relative, url in ASSETS:
         path = ROOT / relative
@@ -38,6 +42,8 @@ def main():
         if not path.exists():
             temporary = path.with_suffix(path.suffix + ".partial")
             local = args.local_assets / path.name if args.local_assets else None
+            if args.locked and local is None and path.name == "htdemucs_6s.yaml":
+                local = importlib.metadata.distribution("demucs").locate_file("demucs/remote/htdemucs_6s.yaml")
             try:
                 if local is not None and local.is_file():
                     shutil.copyfile(local, temporary)
@@ -46,17 +52,26 @@ def main():
                         shutil.copyfileobj(response, stream)
                 if temporary.stat().st_size == 0:
                     raise RuntimeError(f"Empty download: {url}")
+                if args.locked and digest(temporary) != expected[relative]:
+                    raise ValueError(f"Checksum mismatch: {relative}")
                 temporary.replace(path)
             finally:
                 temporary.unlink(missing_ok=True)
         checksum = digest(path)
+        if args.locked and checksum != expected[relative]:
+            raise ValueError(f"Checksum mismatch: {relative}")
         if path.name.endswith("34c22ccb.th") and not checksum.startswith("34c22ccb"):
             raise RuntimeError("Demucs checkpoint hash does not match upstream filename")
         records.append({"path": relative, "url": url, "bytes": path.stat().st_size, "sha256": checksum})
     from basic_pitch import __file__ as package_file
     source = Path(package_file).parent / "saved_models/icassp_2022/nmp.onnx"
     target = ROOT / "models/review/basic_pitch.onnx"
+    if args.locked and digest(source) != expected[str(target.relative_to(ROOT))]:
+        raise ValueError("Checksum mismatch for the Basic Pitch ONNX model in the installed wheel")
     shutil.copyfile(source, target)
+    if args.locked:
+        print("Verified Demucs and Basic Pitch assets")
+        return
     records.append({"path": str(target.relative_to(ROOT)), "url": "https://github.com/spotify/basic-pitch",
                     "source": "basic-pitch 0.4.0 wheel bundled ONNX model", "bytes": target.stat().st_size,
                     "sha256": digest(target)})
@@ -66,7 +81,7 @@ def main():
     lock = {"assets": records, "packages": packages,
             "hash_note": "SHA256 measured after download; only Demucs filename publishes a short hash.",
             "runtime_note": "Reuse existing Torch 2.8 CUDA runtime; Basic Pitch uses ONNX CPU, no TensorFlow."}
-    (ROOT / "configs/review_models.lock.json").write_text(json.dumps(lock, indent=2) + "\n")
+    lock_path.write_text(json.dumps(lock, indent=2) + "\n")
     print(json.dumps(lock, indent=2))
 
 

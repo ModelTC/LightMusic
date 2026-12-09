@@ -12,15 +12,16 @@ import yaml
 
 from .audio import sha256
 from .engine import Pipeline
+from .runtime import CUDA_DEFAULT_GPU, cuda_environment, memory_budget
 from .common.io import write_json
 from .common.lyrics import clean_lyrics
 from .common.voice_config import stage_artifacts
 from .common.paths import ROOT, RunPaths
-from .common.resources import preflight as check_resources
+from .common.resources import environment_for, preflight as check_resources
 from .modules import load_modules, IDS, active_ids, normalize
 from .voice import merge_voice_config
 
-DEFAULT_REQUEST = {'name': 'cover', 'seed': 42, 'steps': 30, 'gpu': '0', 'reference_start': 0.0,
+DEFAULT_REQUEST = {'name': 'cover', 'seed': 42, 'steps': 30, 'gpu': None, 'device': 'cuda', 'memory_budget_gib': None, 'reference_start': 0.0,
                    'reference_duration': 15.0, 'transpose': '0', 'review': True}
 REQUEST_KEYS = set(DEFAULT_REQUEST) | {'song', 'lyrics', 'reference', 'style', 'arrangement'}
 
@@ -68,6 +69,13 @@ def preflight_original_transposition(request, paths, selected, pitch_params, for
         semitones = json.loads(plan.read_text())['applied_semitones']
     if int(semitones):
         check_transposition_tools()
+
+
+def apply_request_overrides(request, overrides):
+    if overrides.get('device', request['device']) != request['device']:
+        for key in ('gpu', 'memory_budget_gib'):
+            request[key] = None
+    request.update(overrides)
 
 
 def read_config(path):
@@ -125,6 +133,8 @@ def main():
         parser.add_argument('--' + name, type=float)
     parser.add_argument('--arrangement', choices=['generated', 'original'], help='生成新编曲或保留原编曲')
     parser.add_argument('--review', action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument('--device', choices=['cuda', 'mps'])
+    parser.add_argument('--memory-budget-gib', type=float)
     parser.add_argument('--preflight', action='store_true', help='只检查选中模块的依赖')
     parser.add_argument('--voice-backend', choices=['seed_vc', 'so_vits_svc', 'rvc', 'fish_diffusion', 'yingmusic_svc', 'soulx_singer_svc', 'vevo2'], help='Official presets: YingMusic 100 steps; SoulX/Vevo2 32 steps')
     parser.add_argument('--voice-mode', choices=['zero_shot', 'finetuned', 'lora'])
@@ -155,7 +165,9 @@ def main():
             if state.get('schema_version') != 2:
                 parser.error('历史 v0.1 运行目录保留不动。请指定新的 --run，或不传 --run 自动创建。')
             paths = RunPaths(ROOT, run, state)
-            request.update(json.loads((run / 'request.json').read_text()))
+            previous = json.loads((run / 'request.json').read_text())
+            request.update(previous)
+            request['device'] = previous.get('device', 'cuda')
             saved = read_config(run / 'config.resolved.json')
             for stage, values in saved.get('modules', {}).items(): configs[stage].update(values)
         if args.config:
@@ -163,7 +175,7 @@ def main():
             task = read_config(path)
             unknown = set(task) - {'request', 'modules'}
             if unknown: parser.error(f'Unknown task sections: {sorted(unknown)}')
-            request.update(task.get('request', {}))
+            apply_request_overrides(request, task.get('request', {}))
             for stage, values in task.get('modules', {}).items():
                 stage = normalize(stage)
                 if stage == '05_voice_conversion':
@@ -181,9 +193,12 @@ def main():
             configs['05_voice_conversion']['voice_profile'] = None
         elif configs['05_voice_conversion'].get('voice_profile'):
             configs['05_voice_conversion']['voice_profile'] = paths.project_relative(configs['05_voice_conversion']['voice_profile'])
-        for key in REQUEST_KEYS:
-            value = getattr(args, key, None)
-            if value is not None: request[key] = value
+        cli_overrides = {key: getattr(args, key) for key in REQUEST_KEYS if getattr(args, key, None) is not None}
+        apply_request_overrides(request, cli_overrides)
+        if request['device'] not in {'mps', 'cuda'}:
+            raise ValueError('device must be cuda or mps')
+        if request.get('memory_budget_gib') is not None:
+            memory_budget(request['memory_budget_gib'], request['device'])
         request['transpose'] = str(request['transpose'])
         if request['transpose'] != 'auto':
             value = int(request['transpose'])
@@ -195,6 +210,8 @@ def main():
         if not isinstance(request['steps'], int) or isinstance(request['steps'], bool) or not 1 <= request['steps'] <= 200: raise ValueError('steps must be between 1 and 200')
         if not isinstance(request['seed'], int) or isinstance(request['seed'], bool) or not 0 <= request['seed'] < 2**32: raise ValueError('seed must be between 0 and 2**32 - 1')
         selected = select_stages(request, stage=args.stage, start=args.start, until=args.until)
+        if request['device'] == 'mps' and request.get('gpu') is not None:
+            raise ValueError('--gpu cannot be combined with the selected MPS device')
         modules = {m.ID: m for m in load_modules()}
         for name, module in modules.items():
             unknown = set(configs[name]) - set(module.DEFAULTS)
@@ -203,17 +220,34 @@ def main():
             if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
                 raise ValueError('timeout_seconds must be positive and finite')
             module.params(request, configs[name])
+        selected_backends = {b for name in selected for b in modules[name].backends(request, configs[name])}
+        if request['device'] == 'mps':
+            for backend in sorted(selected_backends):
+                environment_for(backend, 'mps')
         if args.plan:
+            style_stage = '03_style_generation'
+            if style_stage in selected:
+                effective = modules[style_stage].params(request, configs[style_stage])
+                configs[style_stage]['memory_budget_gib'] = effective['memory_budget_gib']
             print(json.dumps({'selected': selected, 'modules': {name: {'depends_on': modules[name].requires(request),
                 'backends': modules[name].backends(request, configs[name]), 'config': configs[name]} for name in selected},
                 'note': 'This is a static execution plan. Cache checks happen when running.'}, ensure_ascii=False, indent=2))
             return
+        if request['device'] == 'cuda' and request.get('gpu') is None:
+            request['gpu'] = CUDA_DEFAULT_GPU
+        if request['device'] == 'mps':
+            if '02_pitch_adaptation' in selected and request['transpose'] != '0':
+                from .pitch import ABC_HELPER
+                if not ABC_HELPER.is_file():
+                    raise FileNotFoundError('ABC transposition requires git submodule update --init -- third_party/YuE')
         if args.preflight:
             if '05_voice_conversion' in selected:
                 from .voice import resolve_voice
                 c = configs['05_voice_conversion']
                 resolve_voice(c['mode'], c['voice_profile'], backend=c['backend'])
-            check_resources(ROOT, [b for name in selected for b in modules[name].backends(request, configs[name])], mp3='06_mix' in selected)
+            environment = cuda_environment(request['gpu']) if request['device'] == 'cuda' else None
+            check_resources(ROOT, selected_backends, mp3='06_mix' in selected,
+                            device=request['device'], environment=environment)
             if '04_vocal_separation' in selected and request.get('arrangement') == 'original':
                 pitch = modules['02_pitch_adaptation']
                 preflight_original_transposition(request, paths, selected, pitch.params(request, configs[pitch.ID]), args.force)
@@ -227,8 +261,8 @@ def main():
         for key in required:
             if not request.get(key): parser.error(f'--{key} is required (or use --config / --demo)')
         for key in ['song', 'lyrics', 'reference']:
-            request[key] = str(paths.resolve(request[key]))
-            if not Path(request[key]).is_file(): parser.error(f'File does not exist: {request[key]}')
+            if not paths.resolve(request[key]).is_file():
+                parser.error(f'File does not exist: {request[key]}')
         if run is None:
             name = re.sub(r'[^\w-]+', '_', request['name'])[:60]
             run = ROOT / 'runs' / (dt.datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + name + '_' + uuid.uuid4().hex[:6])

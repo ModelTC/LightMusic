@@ -7,6 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 from ..common.paths import ROOT
+from ..common.macos import vendor_root
 from ..common.io import write_json
 from ..audio import sha256
 from ..voice import resolve_voice, voice_record
@@ -14,6 +15,8 @@ from ..voice_weights import check_parameter_coverage
 from ..common.voice_paths import runtime_model_config
 
 def convert(args):
+    if args.device == 'mps' and (args.voice_mode != 'zero_shot' or args.checkpoint or args.lora_adapter):
+        raise ValueError('Seed-VC on MPS supports the zero_shot base model')
     voice = resolve_voice(getattr(args, 'voice_mode', 'zero_shot'), getattr(args, 'voice_profile', None))
     adapter_arg = getattr(args, 'lora_adapter', None)
     if adapter_arg and (not getattr(args, 'checkpoint', None) or not getattr(args, 'model_config', None) or getattr(args, 'voice_profile', None)):
@@ -30,7 +33,7 @@ def convert(args):
         from ..lora import check_reference
         check_reference(args.reference, voice['reference'])
     # Keep upstream relative asset lookup intact. All changes stay inside this project.
-    project = ROOT / "third_party/seed-vc"
+    project = vendor_root(ROOT, args.device) / "third_party/seed-vc"
     os.chdir(project)
     sys.path.insert(0, str(project))
     import inference
@@ -42,7 +45,9 @@ def convert(args):
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
-    torch.cuda.manual_seed_all(args.seed)
+    inference.device = torch.device(args.device)
+    if args.device == "cuda":
+        torch.cuda.manual_seed_all(args.seed)
     local_auxiliary = {
         ("lj1995/VoiceConversionWebUI", "rmvpe.pt"): ROOT / "models/RMVPE/rmvpe.pt",
         ("funasr/campplus", "campplus_cn_common.bin"): ROOT / "models/CAMPPlus/campplus_cn_common.bin",
@@ -92,7 +97,7 @@ def convert(args):
         source=args.input, target=args.reference, output=args.output,
         diffusion_steps=args.steps, length_adjust=1.0, inference_cfg_rate=0.7,
         f0_condition=True, auto_f0_adjust=False, semi_tone_shift=0,
-        checkpoint=str(voice['checkpoint']), config=str(runtime_config), fp16=True,
+        checkpoint=str(voice['checkpoint']), config=str(runtime_config), fp16=args.device == "cuda",
         lora_adapter=str(voice['adapter']) if 'adapter' in voice else None,
     )
     inference.main(options)

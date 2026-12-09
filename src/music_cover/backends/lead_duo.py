@@ -18,7 +18,7 @@ MODELS = (
 
 
 @torch.inference_mode()
-def estimate(network, audio, chunk, overlap):
+def estimate(network, audio, chunk, overlap, device="cuda"):
     """Hann overlap-add; MSST may round the synthesized chunk down to an STFT hop."""
     step = chunk // overlap
     window = np.maximum(np.hanning(chunk), 0.0001).astype('float32')
@@ -27,7 +27,7 @@ def estimate(network, audio, chunk, overlap):
     for start in range(0, len(audio), step):
         signal = audio[start:start + chunk]
         block = np.pad(signal.T, ((0, 0), (0, chunk - len(signal))))
-        output = network(torch.from_numpy(block).cuda().unsqueeze(0))[0, 0].cpu().numpy()
+        output = network(torch.from_numpy(block).to(device).unsqueeze(0))[0, 0].cpu().numpy()
         size = min(output.shape[-1], len(signal))
         weight = window[:size]
         total[start:start + size] += output[:, :size].T * weight[:, None]
@@ -37,7 +37,7 @@ def estimate(network, audio, chunk, overlap):
     return total / weights[:, None]
 
 
-def separate_lead(source, output, *, overlap=None):
+def separate_lead(source, output, *, overlap=None, device="cuda"):
     directory = ROOT / 'models/LeadDuo'
     # Verify the pinned source before importing it, including when preflight was skipped.
     for item in resource_data(ROOT, 'lead_duo')['assets']:
@@ -55,8 +55,8 @@ def separate_lead(source, output, *, overlap=None):
         settings = yaml.load((directory / config).read_text(), Loader=yaml.FullLoader)
         network = BSRoformer(**{**settings['model'], 'use_torch_checkpoint': False})
         network.load_state_dict(torch.load(directory / checkpoint, weights_only=True, map_location='cpu'))
-        network.eval().cuda()
-        result += estimate(network, audio, settings['audio']['chunk_size'], settings['inference']['num_overlap'] if overlap is None else overlap)
+        network.eval().to(device)
+        result += estimate(network, audio, settings['audio']['chunk_size'], settings['inference']['num_overlap'] if overlap is None else overlap, device)
         del network
     if not np.isfinite(result).all():
         raise ValueError('Nonfinite lead estimate')
@@ -66,4 +66,4 @@ def separate_lead(source, output, *, overlap=None):
 
 
 def lead(args):
-    separate_lead(args.input, args.output)
+    separate_lead(args.input, args.output, device=args.device)

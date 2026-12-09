@@ -32,3 +32,11 @@ export USE_TF=0 USE_FLAX=0 TOKENIZERS_PARALLELISM=false
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
 mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$TORCH_HOME" "$TRITON_CACHE_DIR" \
   "$CUDA_CACHE_PATH" "$NUMBA_CACHE_DIR" "$MPLCONFIGDIR" "$WANDB_CONFIG_DIR"
+
+# Stage 05 and 06 historically run the controller in the CUDA base environment.
+run_voice_pipeline() {
+  if [[ "$(uname -s)" == Darwin ]]; then
+    exec bash "${PROJECT_ROOT}/scripts/run_baseline.sh" "$@"
+  fi
+  exec "${MUSIC_COVER_BASE_PREFIX}/bin/python" -m music_cover.pipeline "$@"
+}
