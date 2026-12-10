@@ -1,5 +1,30 @@
 # Validation history
 
+## RTX 5090 regression check for Apple Silicon support (2026-12-10)
+
+Compared upstream `2c532ef` with `ab9454a` on the same RTX 5090, using
+isolated checkouts and the same CUDA environments, inputs, weights and seeds.
+CUDA was masked to the 5090 by UUID on a host that also has a 4090.
+
+| Real inference | Compared outputs |
+| --- | --- |
+| Seed-VC V1 (30 steps) and YingMusic-SVC (100 steps) | Each used the same 10-second lead and 10-second reference. Each branch produced 440,832 mono frames at 44.1 kHz per backend. Decoded samples matched exactly between branches. |
+| BS-RoFormer and two-model lead separation | Vocals and instrumental matched exactly. With a stereo vocal input, lead and backing also matched exactly. |
+| SheetSage2 and RMVPE | The source ABC and MIDI matched byte for byte. Maximum absolute F0 difference was 0.000275 Hz, with identical RMS and hop size. |
+| YuE2-3B | The upstream `examples/song.json` and `examples/melody.abc` with a 28 GiB budget produced identical stereo PCM at 48 kHz (1,067,456 frames). Both runs completed without truncation. |
+
+The PR controller also completed the 10-second original-arrangement workflow
+with and without review. With review enabled, speaker evaluation succeeded and
+delivery validation passed for the 48 kHz stereo mix, 12 audio stems and MIDI
+package. Maximum stem reconstruction error was 1.42e-7. This route skips stage
+03 by design. YuE2 generation was tested separately above.
+
+The initial YingMusic check failed on both revisions because TorchAudio 2.9.1
+lacks `sox_effects`. Both passed using the host's existing PyTorch and
+TorchAudio 2.8.0+cu128 environment. A mono lead-separation input was also
+rejected by both revisions. The comparison above used the required 44.1 kHz
+stereo input. No shared packages or model weights were replaced.
+
 ## Vevo2 FM-only — local deployment verified on 2026-11-30
 
 Stage 05 uses the existing base (Torch/Torchaudio 2.8.0+cu128,

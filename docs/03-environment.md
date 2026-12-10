@@ -36,6 +36,12 @@ FFmpeg 需要 libmp3lame。YuE2 的 memory_budget_gib 通过 03 模块配置传�
 
 Linux 上的 YingMusic、SoulX、Vevo2 均使用现有 base。YingMusic 复用已安装依赖；SoulX 只在后端进程内适配旧版 Transformers attention API；Vevo2 在 `third_party/vevo2_runtime` 放置固定版本的 openai-whisper、more-itertools、json5，仅在自己的进程加入 Python 路径，并校验安装文件清单。两种兼容层均不改全局 site-packages，也不直接修改固定上游源码。
 
+Linux 上的 YingMusic-SVC 在导入官方入口时会加载 `torchaudio.sox_effects`，即使只生成干声也需要该模块。在 RTX 5090 上验证的组合是 PyTorch 和 TorchAudio 2.8.0+cu128。该机的 2.9.1+cu128 环境缺少此模块。可先用实际任务的环境运行以下预检，无需替换其他模型的依赖。
+
+```bash
+bash scripts/run_baseline.sh --demo --stage 05 --voice-backend yingmusic_svc --gpu 1 --preflight
+```
+
 公开的 `configs/environments.lock.json` 是历史采集快照，新后端来源及额外依赖见各自 `*_assets.lock.json`，不要为了补上模型名字重写旧环境指纹。2026-11-30 Vevo2 部署前后的 base 包清单逐字节一致；这是本次部署结果，不保证未知环境无需检查即可运行。
 
 使用 [零样本总览](29_zero_shot_backends.md) 中的所选后端预检和入口。非零原编曲移调还需要 Rubber Band R3 与 FFmpeg rubberband 滤镜；零移调不调用该工具。项目可以在 `envs/audio-tools/bin` 提供音频命令，实际可用工具以 PATH 和预检为准。
