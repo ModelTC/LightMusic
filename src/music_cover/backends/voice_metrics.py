@@ -8,30 +8,32 @@ from ..voice_alignment import assess_alignment
 from ..voice_candidates import assessment, finite_diagnostics
 from ..common.io import write_json
 from ..common.paths import ROOT
+from ..common.macos import vendor_root
 
 
 class VoiceMetrics:
-    def __init__(self, *, onset_fallback=None):
+    def __init__(self, *, onset_fallback=None, device="cuda"):
         # Retained keyword for older callers; all backends now share one policy.
         import torch
         from speechbrain.lobes.features import Fbank
         from speechbrain.processing.features import InputNormalization
         from speechbrain.lobes.models.ECAPA_TDNN import ECAPA_TDNN
         self.torch = torch
+        self.device = device
         torch.set_num_threads(4)
         assets = json.loads((ROOT / 'configs/voice_training_assets.lock.json').read_text())['assets']
         for a in assets:
             if a['scope'] == 'evaluation' and (not (ROOT / a['path']).is_file() or sha256(ROOT / a['path']) != a['sha256']):
                 raise ValueError('Independent voice evaluation assets missing/corrupt; run setup_voice_training.py --scope evaluation')
-        self.features = Fbank(n_mels=80).eval().to('cuda')
-        self.normalizer = InputNormalization(norm_type='sentence', std_norm=False).eval().to('cuda')
+        self.features = Fbank(n_mels=80).eval().to(self.device)
+        self.normalizer = InputNormalization(norm_type='sentence', std_norm=False).eval().to(self.device)
         self.encoder = ECAPA_TDNN(input_size=80, channels=[1024,1024,1024,1024,3072],
                                  kernel_sizes=[5,3,3,3,1], dilations=[1,2,3,4,1], attention_channels=128, lin_neurons=192)
         self.encoder.load_state_dict(torch.load(ROOT / 'models/voice_evaluation/ecapa/embedding_model.ckpt', map_location='cpu', weights_only=False))
-        self.encoder.eval().requires_grad_(False).to('cuda')
-        sys.path.insert(0, str(ROOT / 'third_party/seed-vc'))
+        self.encoder.eval().requires_grad_(False).to(self.device)
+        sys.path.insert(0, str(vendor_root(ROOT, device) / 'third_party/seed-vc'))
         from modules.rmvpe import RMVPE
-        self.rmvpe = RMVPE(str(ROOT / 'models/RMVPE/rmvpe.pt'), is_half=False, device='cuda')
+        self.rmvpe = RMVPE(str(ROOT / 'models/RMVPE/rmvpe.pt'), is_half=False, device=self.device)
         self.embeddings = {}
 
     def embedding(self, path):
@@ -43,8 +45,8 @@ class VoiceMetrics:
             for start in range(0, len(y), 16000 * 12):
                 part = y[start:start + 16000 * 12]
                 if len(part) < 16000 or np.sqrt(np.mean(part ** 2)) < 1e-4: continue
-                wave = self.torch.from_numpy(part).unsqueeze(0).to('cuda')
-                lens = self.torch.ones(1, device='cuda')
+                wave = self.torch.from_numpy(part).unsqueeze(0).to(self.device)
+                lens = self.torch.ones(1, device=self.device)
                 feat = self.normalizer(self.features(wave), lens)
                 v = self.encoder(feat, lens).flatten().cpu().numpy()
                 vectors.append(v / max(np.linalg.norm(v), 1e-12))
@@ -98,9 +100,15 @@ class VoiceMetrics:
         return result
 
 
-def evaluate_voice(request, output):
+def evaluate_voice(request, output, *, device=None, budget=None):
+    from ..runtime import inference_runtime, memory_budget, resolve_device
     try:
-        result = VoiceMetrics().compare(request['source'], request['converted'], [request['reference']], Path(output) / 'voice_diagnostics')
+        device = resolve_device(device or request.get('device', 'cuda'))
+        if device == 'mps':
+            budget = memory_budget(budget, device)
+        with inference_runtime(device, budget, Path(output), 'evaluate_voice'):
+            result = VoiceMetrics(device=device).compare(
+                request['source'], request['converted'], [request['reference']], Path(output) / 'voice_diagnostics')
         result['evaluation_status'] = 'succeeded'
     except Exception as error:
         result = {'evaluation_status':'failed', 'evaluation_error':f'{type(error).__name__}: {error}',
@@ -114,3 +122,4 @@ def evaluate_voice(request, output):
         elif result['conversion'].get('backend') in {'rvc', 'fish_diffusion'}:
             result['reference_independence'] = 'not_inference_condition; independence_requires_dataset_check'
     write_json(Path(output) / 'voice_conversion_evaluation.json', result)
+    return result

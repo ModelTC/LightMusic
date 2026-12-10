@@ -17,7 +17,7 @@ from music_cover.modules import voice_conversion, evaluation
 class ProfileTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.config = {'preprocess_params': {'sr': 44100}, 'model_params': {'DiT': {'f0_condition': True}}}
         for relative, content in [(BASE_CHECKPOINT, b'base'), (BASE_CONFIG, json.dumps(self.config).encode())]:
             p = self.root / relative; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(content)
@@ -60,7 +60,7 @@ class ProfileTests(unittest.TestCase):
 
 class DatasetTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(); self.root = Path(self.temp.name)
+        self.temp = tempfile.TemporaryDirectory(); self.root = Path(self.temp.name).resolve()
         self.root_patch = patch.object(training, 'ROOT', self.root); self.root_patch.start()
         self.out = self.root / 'output'; self.out.mkdir()
         t = np.arange(44100 * 2) / 44100

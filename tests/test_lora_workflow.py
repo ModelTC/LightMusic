@@ -23,7 +23,7 @@ from music_cover import voice_training as cli
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
         self.run = self.root / 'runs/voice_training/test'; self.run.mkdir(parents=True)
         self.adapter = self.run / 'checkpoints/adapter.pth'; self.adapter.parent.mkdir()
         self.adapter.write_bytes(b'final adapter')

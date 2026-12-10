@@ -38,6 +38,8 @@ YingMusic 固定官方 **100 步**，SoulX 固定 **32 步 / CFG 3**，Vevo2 固
 
 ## 获取代码与部署依赖
 
+Apple Silicon 可通过 `--device mps` 运行原生工作流，零样本换声支持 Seed-VC V1 和 YingMusic-SVC。[Mac 安装与样例](docs/03-environment.md#apple-silicon-本机推理)
+
 ```bash
 git clone --branch main https://github.com/ModelTC/LightMusic.git
 cd LightMusic

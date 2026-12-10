@@ -2,6 +2,8 @@
 
 本目录不属于单曲 00–11。命令从项目根目录执行，先 source scripts/environment.sh。环境部署见 [环境说明](../../docs/03-environment.md)，完整下载版本与哈希见 [权重参考](../../skill/references/weights.md)。
 
+Apple Silicon 环境安装脚本为 `scripts/setup/macos.sh`。
+
 | 操作 | 入口 |
 |---|---|
 | SheetSage2/MERT/YuE2/VAE | envs/control/bin/python scripts/setup/download_models.py |

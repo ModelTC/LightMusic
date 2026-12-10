@@ -21,6 +21,7 @@ from ..common.review_audio import RATE, LEAF_ROLES, PITCHED_ROLES, LABELS, stere
 
 def separate_review(request, output):
     import torch
+    device = request.get("device", "cuda")
     from demucs.apply import apply_model
     from demucs.pretrained import get_model
 
@@ -55,19 +56,24 @@ def separate_review(request, output):
             raw = Path(temporary)
             source = raw / "total.wav"
             decode(stems / "vocals.wav", source, rate=44100)
-            subprocess.run([python_for(ROOT, "lead_duo"), "-m", "music_cover.backends.cli", "lead",
-                            "--input", source, "--output", raw], check=True)
+            command = [python_for(ROOT, "lead_duo", device), "-m", "music_cover.backends.cli", "lead",
+                       "--device", device, "--input", source, "--output", raw]
+            if request.get("memory_budget_gib") is not None and device == "mps":
+                command.extend(["--memory-budget-gib", str(request["memory_budget_gib"])])
+            subprocess.run(command, check=True)
+            if device == "mps":
+                (raw / "runtime-lead.json").replace(output / "runtime-lead.json")
             lead = stereo_aligned(raw / "lead.wav", frames)
             write_stem(stems, "lead_vocals", lead)
             write_stem(stems, "backing_vocals", voices - lead)
 
     print("[review] Separating final accompaniment using Demucs 6s", flush=True)
-    model = get_model("htdemucs_6s", repo=ROOT / "models/review/demucs").eval().to("cuda")
+    model = get_model("htdemucs_6s", repo=ROOT / "models/review/demucs").eval().to(device)
     wave = torch.from_numpy(read_at(stems / "instrumental.wav", model.samplerate).T.copy())
     ref = wave.mean(0)
     mean, std = ref.mean(), ref.std().clamp_min(1e-8)
     with torch.inference_mode():
-        estimates = apply_model(model, ((wave - mean) / std)[None], device="cuda", shifts=1,
+        estimates = apply_model(model, ((wave - mean) / std)[None], device=device, shifts=1,
                                 split=True, overlap=0.25, progress=True, num_workers=0)[0].cpu()
     estimates = estimates * std + mean
     raw = output / "_demucs"
@@ -84,7 +90,7 @@ def separate_review(request, output):
     shutil.rmtree(raw)
     del model, estimates, wave, reconstructed
     gc.collect()
-    torch.cuda.empty_cache()
+    torch.get_device_module(device).empty_cache()
 
     total = np.zeros_like(master, dtype=np.float64)
     entries = {}

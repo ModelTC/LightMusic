@@ -4,7 +4,7 @@ import contextlib
 import datetime as dt
 import fcntl
 import json
-import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -17,6 +17,7 @@ from .common.io import identity, write_json, artifact_paths
 from .common.paths import ROOT, RunPaths
 from .common import resources
 from .modules import load_modules, active_ids
+from .runtime import DEVICE_OPERATIONS, memory_budget
 
 SCHEMA_VERSION = 2
 CONTRACT_VERSION = 1
@@ -60,6 +61,7 @@ class Pipeline:
                 raise ValueError('This is a legacy v0.1 run. Its files are preserved; choose a new --run directory for modular execution.')
             self.paths = RunPaths(self.root, self.run, self.state)
             self.state = self.paths.restore_state()
+            self.saved_request = self.paths.request(request, portable=True)
             self.request = self.paths.request(request)
             voice_config = self.config.get('05_voice_conversion', {})
             if voice_config.get('voice_profile'):
@@ -71,12 +73,7 @@ class Pipeline:
         self.resolved = {}
         self.events = []
         self.runtime_cache = {}
-        self.environment = os.environ.copy()
-        self.environment.update({'CUDA_VISIBLE_DEVICES': str(request.get('gpu', '0')), 'OMP_NUM_THREADS': '4',
-            'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'HF_HOME': str(self.root / 'cache/huggingface'),
-            'HF_HUB_DOWNLOAD_TIMEOUT': '180', 'HF_HUB_ETAG_TIMEOUT': '60', 'TOKENIZERS_PARALLELISM': 'false',
-            'PYTHONUNBUFFERED': '1', 'USE_TF': '0', 'USE_FLAX': '0', 'TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD': '1',
-            'PYTHONPATH': str(self.root / 'src') + os.pathsep + self.environment.get('PYTHONPATH', '')})
+        self.environment = resources.backend_environment(self.root, request)
         self.current = None
 
     def close(self): self.lock.close()
@@ -95,7 +92,8 @@ class Pipeline:
     def runtime(self, module):
         backends = tuple(sorted(module.backends(self.request, self.config[module.ID])))
         if backends not in self.runtime_cache:
-            self.runtime_cache[backends] = resources.signature(self.root, backends)
+            self.runtime_cache[backends] = resources.signature(
+                self.root, backends, self.request.get("device", "cuda"), environment=self.environment)
         return self.runtime_cache[backends]
 
     def fingerprint(self, module, inputs, params):
@@ -109,7 +107,14 @@ class Pipeline:
         files = [p.resolve() for p in files]
         code = {str(p.relative_to(self.root)) if p.is_relative_to(self.root) else str(p): sha256(p) for p in files}
         runtime = dict(self.runtime(module))
+        if runtime and self.request.get('device') == 'mps':
+            runtime['adapter_sha256'] = {name: sha256(self.root / 'src/music_cover' / name)
+                                         for name in ('runtime.py', 'backends/cli.py')}
+            runtime['memory_budget_gib'] = (params['memory_budget_gib'] if 'yue' in runtime
+                                            else memory_budget(self.request.get('memory_budget_gib'), 'mps'))
         control_lock = self.root / 'configs/control.installed.txt'
+        if platform.system() == 'Darwin' and (self.root / 'configs/macos/control.txt').exists():
+            control_lock = self.root / 'configs/macos/control.txt'
         runtime['control_installed_sha256'] = sha256(control_lock) if control_lock.is_file() else None
         input_records = {}
         for role, path in inputs.items():
@@ -167,10 +172,16 @@ class Pipeline:
     def execute(self, env, operation, output, *arguments):
         output = Path(output).resolve()
         output.mkdir(parents=True, exist_ok=True)
-        interpreter = resources.execution_python(self.root, env, operation)
-        environment = str(interpreter.parent.parent) if operation in resources.EXECUTION_BACKENDS else env
+        device = self.request.get('device', 'cuda')
+        interpreter = resources.execution_python(self.root, env, operation, device)
+        environment = str(interpreter.parent.parent) if device == 'mps' or operation in resources.EXECUTION_BACKENDS else env
         command = [str(interpreter), '-m', 'music_cover.backends.cli', operation,
                    '--output', str(output), *map(str, arguments)]
+        uses_device = operation in DEVICE_OPERATIONS
+        if uses_device:
+            command.extend(['--device', device])
+            if device == 'mps' and operation != 'cover' and self.request.get('memory_budget_gib') is not None:
+                command.extend(['--memory-budget-gib', str(self.request['memory_budget_gib'])])
         attempt, log_path, commands, params = self.current
         commands['backend_commands'].append({'argv': command, 'cwd': str(self.root), 'environment': environment,
                                              'gpu': self.request.get('gpu', '0'), 'started_at': now()})
@@ -180,6 +191,9 @@ class Pipeline:
             process = subprocess.run(command, cwd=self.root, env=self.environment, stdout=log,
                                      stderr=subprocess.STDOUT, timeout=params.get('timeout_seconds', 10800))
         commands['backend_commands'][-1].update(returncode=process.returncode, finished_at=now())
+        runtime = output / f'runtime-{operation}.json'
+        if uses_device and device == 'mps' and process.returncode == 0 and runtime.is_file():
+            commands['backend_commands'][-1]['runtime'] = json.loads(runtime.read_text())
         write_json(attempt / 'command.json', commands)
         if process.returncode:
             tail = log_path.read_text(errors='replace')[-4500:]
@@ -200,7 +214,8 @@ class Pipeline:
             return cached
         if name not in selected:
             raise DependencyError(f'{name} is missing, changed or corrupt. Run it first, or use --from {name}. No later stage was allowed to consume it.')
-        resources.preflight(self.root, module.backends(self.request, self.config[name]), mp3=name == '06_mix')
+        resources.preflight(self.root, module.backends(self.request, self.config[name]), mp3=name == '06_mix',
+                            device=self.request.get('device', 'cuda'), environment=self.environment)
         base = self.run / 'stages' / name
         base.mkdir(parents=True, exist_ok=True)
         numbers = [int(p.name[8:]) for p in base.glob('attempt_*') if p.name[8:].isdigit()]
@@ -314,10 +329,9 @@ class Pipeline:
         selected = list(selected) if selected is not None else [s for s in active_ids(self.request) if s in self.modules]
         self.state.pop('error', None)
         self.state['active_stages'] = active_ids(self.request)
-        self.state.update(status='running', request=self.request, selected_stages=selected, delivery_status='pending', updated_at=now())
-        saved_request = self.paths.request(self.request, portable=True)
-        write_json(self.run / 'request.json', saved_request)
-        write_json(self.run / 'config.resolved.json', {'request': saved_request, 'modules': self.config})
+        self.state.update(status='running', request=self.saved_request, selected_stages=selected, delivery_status='pending', updated_at=now())
+        write_json(self.run / 'request.json', self.saved_request)
+        write_json(self.run / 'config.resolved.json', {'request': self.saved_request, 'modules': self.config})
         self.save_state()
         try:
             for name in selected: self.process(name, set(selected), force)
@@ -336,7 +350,7 @@ class Pipeline:
             saved_state = self.paths.portable_state(self.state)
             write_json(self.run / 'manifest.json', saved_state)
             write_json(self.run / 'executions' / (dt.datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid.uuid4().hex[:6] + '.json'),
-                       {'status': self.state['status'], 'path_base': 'run', 'request': saved_request,
+                       {'status': self.state['status'], 'path_base': 'run', 'request': self.saved_request,
                         'selected': selected, 'events': saved_state['last_execution'],
                         'error': self.state.get('error'), 'invocation': self.invocation})
         print(f"RESULTS ({self.state['status']}): {self.run}", flush=True)

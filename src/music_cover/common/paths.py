@@ -11,6 +11,7 @@ class RunPaths:
     def __init__(self, root, run, state=None):
         self.root = Path(root).resolve()
         self.run = Path(run).resolve() if run is not None else None
+        self.runs_root = (self.root / "runs").resolve()
         self.state = state or {}
         self.legacy_roots = set()
         if self.run is None:
@@ -58,8 +59,18 @@ class RunPaths:
         return path.resolve()
 
     def project_relative(self, value):
+        logical = Path(value).expanduser()
+        if not logical.is_absolute() and '..' not in logical.parts:
+            return str(logical)
         path = self.resolve(value)
-        return str(path.relative_to(self.root)) if path.is_relative_to(self.root) else str(path)
+        if path.is_relative_to(self.root):
+            return str(path.relative_to(self.root))
+        # Optimized checkouts share these asset directories with the project.
+        for name in ('data', 'models', 'configs', 'runs'):
+            mount = self.root / name
+            if mount.is_symlink() and path.is_relative_to(mount.resolve()):
+                return str(Path(name) / path.relative_to(mount.resolve()))
+        return str(path)
 
     def request(self, value, *, portable=False):
         result = deepcopy(value)
@@ -73,13 +84,13 @@ class RunPaths:
         if path.is_absolute():
             return self.resolve(path)
         result = (self.run / path).resolve()
-        if not (result.is_relative_to(self.run) or result.is_relative_to(self.root)):
+        if not any(result.is_relative_to(base) for base in (self.run, self.root, self.runs_root)):
             raise ValueError(f'Run artifact escapes its project: {value}')
         return result
 
     def run_relative(self, value):
         path = Path(value).resolve()
-        return os.path.relpath(path, self.run) if (path.is_relative_to(self.root) or path.is_relative_to(self.run)) else str(path)
+        return os.path.relpath(path, self.run) if any(path.is_relative_to(base) for base in (self.root, self.run, self.runs_root)) else str(path)
 
     def attempt(self, stage, value):
         old = Path(value)

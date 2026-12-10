@@ -71,7 +71,7 @@ class SharedProfileContracts(unittest.TestCase):
 
     def test_legacy_seed_and_svc_external_assets_remain_compatible(self):
         self.profile['checkpoint']['path'] = str(self.weight.resolve())
-        self.assertEqual(verified_files(self.root / 'voice.json', self.profile, ['checkpoint'])['checkpoint'], self.weight)
+        self.assertEqual(verified_files(self.root / 'voice.json', self.profile, ['checkpoint'])['checkpoint'], self.weight.resolve())
 
 
 class RuntimeContracts(unittest.TestCase):
@@ -98,13 +98,17 @@ class RuntimeContracts(unittest.TestCase):
                     runner.execute(environment, operation, root / operation)
                     self.assertEqual(run.call_args.args[0][0], str(python_for(root, backend)))
                     record = json.loads((root / 'command.json').read_text())['backend_commands'][-1]
-                    self.assertEqual(record['argv'][0], str(root / 'envs/base/bin/python'))
+                    expected = [str(root / 'envs/base/bin/python'), '-m', 'music_cover.backends.cli',
+                                operation, '--output', str((root / operation).resolve())]
+                    if operation != 'convert_candidates':
+                        expected.extend(['--device', 'cuda'])
+                    self.assertEqual(record['argv'], expected)
                     self.assertEqual(record['environment'], str(root / 'envs/base'))
 
     def test_other_operations_keep_their_existing_interpreters(self):
         from music_cover.common.resources import execution_python
         for environment, operation in [('separator', 'review_stems'), ('separator', 'review_midi'),
-                                       ('sheetsage2', 'transcribe')]:
+                                       ('sheetsage2', 'transcribe'), ('/custom/python-env', 'transcribe_final')]:
             self.assertEqual(execution_python('/project', environment, operation),
                              Path('/project/envs') / environment / 'bin/python')
 
@@ -123,7 +127,7 @@ class RuntimeContracts(unittest.TestCase):
                 self.assertNotEqual(first, signature(root, ['separator', 'rmvpe']))
 
     def test_missing_ffprobe_is_caught_before_processing(self):
-        with patch('music_cover.common.resources.shutil.which', side_effect=lambda n: '/bin/ffmpeg' if n == 'ffmpeg' else None):
+        with patch('music_cover.common.resources.shutil.which', side_effect=lambda n, **_: '/bin/ffmpeg' if n == 'ffmpeg' else None):
             with self.assertRaisesRegex(RuntimeError, 'ffprobe'):
                 preflight('/project')
 

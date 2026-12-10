@@ -10,6 +10,8 @@ import yaml
 from ..audio import sha256
 from ..common.io import write_json
 from ..common.paths import ROOT
+from ..common.macos import vendor_root
+from ..runtime import allocator_record, inference_device, reset_cuda_peak, synchronize
 from ..voice import voice_record
 from ..voice_weights import check_parameter_coverage
 from ..yingmusic import check_assets, resolve_voice, validate_audio, validate_output, OFFICIAL_STEPS
@@ -26,7 +28,7 @@ def convert(args):
     # This child process never shares generic upstream "modules" imports with
     # Seed-VC. Runtime downloads are forbidden; setup verifies all local assets.
     os.environ.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1')
-    project = ROOT / lock['source']['path']
+    project = vendor_root(ROOT, args.device) / lock['source']['path']
     sys.path.insert(0, str(project))
     import numpy as np
     import torch
@@ -37,15 +39,10 @@ def convert(args):
     constants.HF_HUB_CACHE = os.environ['HF_HUB_CACHE']
     from .seed_vc_runtime import configure_bigvgan_loader
     configure_bigvgan_loader()
-    if not torch.cuda.is_available():
-        raise RuntimeError('YingMusic-SVC requires an available CUDA device')
-    device = torch.device('cuda:0')  # Visible device chosen by the controller.
-    torch.cuda.set_device(device)
-    torch.cuda.init()
+    device = inference_device(args.device)
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
-    torch.cuda.manual_seed_all(args.seed)
     auxiliary = {(a['repo_id'], a['filename']): ROOT / a['path'] for a in lock['assets']}
 
     def local_asset(repo_id, model_filename='pytorch_model.bin', config_filename=None):
@@ -82,10 +79,10 @@ def convert(args):
         output=str(out), expname='native', uuid='yingmusic', checkpoint=str(voice['checkpoint']),
         config=str(runtime_config), diffusion_steps=OFFICIAL_STEPS, length_adjust=1.0,
         inference_cfg_rate=0.7, f0_condition=True, semi_tone_shift=0, fp16=True)
-    torch.cuda.reset_peak_memory_stats(device)
+    reset_cuda_peak(device)
     started = time.monotonic()
     bundle = upstream.load_models_api(options, device=device)
-    torch.cuda.synchronize(device)
+    synchronize(device)
     loaded = time.monotonic()
     chunks = []
     original_inference = bundle[0].cfm.inference
@@ -97,7 +94,7 @@ def convert(args):
 
     bundle[0].cfm.inference = audited_inference
     generated = Path(upstream.run_inference(options, bundle, device=device)).resolve()
-    torch.cuda.synchronize(device)
+    synchronize(device)
     finished = time.monotonic()
     converted = out / 'converted.wav'
     generated.rename(converted)
@@ -115,6 +112,4 @@ def convert(args):
         'training_performed': False, 'reference_required': True, 'dry_output': True,
         'load_seconds': loaded - started, 'inference_seconds': finished - loaded,
         'rtf': (finished - loaded) / source_info['duration_s'],
-        'peak_cuda_allocated_bytes': torch.cuda.max_memory_allocated(device),
-        'peak_cuda_reserved_bytes': torch.cuda.max_memory_reserved(device),
-        'gpu': torch.cuda.get_device_name(device), 'chunks': chunks})
+        **allocator_record(device), 'chunks': chunks})

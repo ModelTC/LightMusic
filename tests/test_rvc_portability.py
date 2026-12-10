@@ -17,7 +17,7 @@ class FileLists(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.folder = self.root/'dataset'
         self.paths = ['train/0000.wav', 'features/0000.content.npy', 'features/0000.coarse.npy', 'features/0000.f0.npy']
         for name in self.paths:
@@ -80,7 +80,7 @@ class Metadata(unittest.TestCase):
 
     def test_export_after_project_move_resolves_selected_checkpoint(self):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)/'old'; run=root/'runs/train'; run.mkdir(parents=True)
+            root=Path(directory).resolve()/'old'; run=root/'runs/train'; run.mkdir(parents=True)
             files={'model.pth':b'model','model_config.json':b'{}','added.index':b'index','index_manifest.json':b'{}'}
             for name,value in files.items():(run/name).write_bytes(value)
             report={'evaluation_split':'validation','dataset_identity':'d','selected':{

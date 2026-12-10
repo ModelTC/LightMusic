@@ -16,8 +16,7 @@ class OverlapAddTests(unittest.TestCase):
             # (batch, one model stem, stereo, frames)
             return block.unsqueeze(1)[..., :-1]
 
-        with patch.object(torch.Tensor, 'cuda', lambda tensor: tensor):
-            result = estimate(network, audio, chunk=16, overlap=4)
+        result = estimate(network, audio, chunk=16, overlap=4, device='cpu')
         np.testing.assert_allclose(result, audio, atol=2e-7)
 
     def test_two_checkpoint_estimates_average_and_reconstruct_total(self):
@@ -55,10 +54,8 @@ class OverlapAddTests(unittest.TestCase):
             with (patch.object(lead_duo, 'ROOT', root),
                   patch.object(lead_duo, 'resource_data', return_value={'assets': []}),
                   patch.dict(sys.modules, {model_module.__name__: model_module}),
-                  patch.object(sys, 'path', sys.path.copy()),
-                  patch.object(torch.Tensor, 'cuda', lambda tensor: tensor),
-                  patch.object(GainModel, 'cuda', lambda model: model)):
-                lead_duo.separate_lead(source, root)
+                  patch.object(sys, 'path', sys.path.copy())):
+                lead_duo.separate_lead(source, root, device="cpu")
             lead, rate = sf.read(root / 'lead.wav')
             backing, backing_rate = sf.read(root / 'backing.wav')
             self.assertEqual((rate, backing_rate), (44100, 44100))

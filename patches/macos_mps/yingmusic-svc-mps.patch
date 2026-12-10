@@ -1,0 +1,31 @@
+--- a/my_inference.py
++++ b/my_inference.py
+@@ -14,7 +14,7 @@
+ import random
+ from modules.commons import *
+ import time
+-from Remix.auger import echo_then_reverb_save
++import soundfile as sf
+ import torchaudio
+ import librosa
+ from modules.commons import str2bool
+@@ -247,8 +247,8 @@
+         F0_ori = f0_fn(ori_waves_16k[0], thred=0.03)
+         F0_alt = f0_fn(converted_waves_16k[0], thred=0.03)
+ 
+-        F0_ori = torch.from_numpy(F0_ori).to(device)[None]
+-        F0_alt = torch.from_numpy(F0_alt).to(device)[None]
++        F0_ori = torch.from_numpy(F0_ori).float().to(device)[None]
++        F0_alt = torch.from_numpy(F0_alt).float().to(device)[None]
+ 
+         voiced_F0_ori = F0_ori[F0_ori > 1]
+         voiced_F0_alt = F0_alt[F0_alt > 1]
+@@ -341,7 +341,7 @@
+     else:
+         vc_name = f"{tgt_name}_{src_name}_{pitch_shift}.wav"
+     output_path = os.path.join(exp_path, vc_name)
+-    torchaudio.save(output_path, vc_wave.cpu(), sr)
++    sf.write(output_path, vc_wave.cpu().T.numpy(), sr)
+     return output_path
+ 
+ 

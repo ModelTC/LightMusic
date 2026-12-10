@@ -76,7 +76,7 @@ class FishWeights(unittest.TestCase):
 
 class FishData(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name);self.rows=[]
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name).resolve();self.rows=[]
         for i,split in enumerate(('train','validation','test')):
             p=self.root/(split+'.wav');sf.write(p,np.sin(np.arange(44100)*(i+1)/100),44100)
             self.rows.append({'path':p.name,'sha256':sha256(p),'group':split,'split':split})
@@ -96,7 +96,7 @@ class FishData(unittest.TestCase):
 
 class FishProfile(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name);self.folder=self.root/'model';self.folder.mkdir()
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name).resolve();self.folder=self.root/'model';self.folder.mkdir()
         write_json(self.folder/'config.json',{'model':MODEL_SPEC,'speaker_name':'singer'})
         (self.folder/'model.ckpt').write_bytes(b'model');write_json(self.folder/'validation.json',{'eligible':False})
         write_json(self.root/'configs/fish_diffusion_assets.lock.json',{'assets':[]})
