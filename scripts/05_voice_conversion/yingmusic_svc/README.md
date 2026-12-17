@@ -1,6 +1,6 @@
 # YingMusic 歌曲换声
 
-输入一段参考人声和一首原曲，输出 48 kHz、双声道、192 kb/s 的 MP3。在已激活的 LightMusic Python 环境中，从仓库根目录运行：
+`run.sh` 调用 [cover.py](cover.py) 中的 `convert_song()`，将参考人声和原曲合成为 48 kHz、双声道、192 kb/s 的 MP3。激活 LightMusic Python 环境后，在仓库根目录运行以下命令。
 
 ```bash
 bash scripts/05_voice_conversion/yingmusic_svc/run.sh \
