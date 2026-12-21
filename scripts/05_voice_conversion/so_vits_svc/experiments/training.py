@@ -1,15 +1,13 @@
 """Bounded single-GPU training using upstream SVC models, dataset and losses."""
 import json
-import os
 import random
-import subprocess
 import time
 from pathlib import Path
 from music_cover.common.paths import ROOT
 from music_cover.common.io import write_json, identity
-from music_cover.audio import sha256, decode
+from music_cover.audio import sha256
 from music_cover.svc import checked_state
-from core import runtime, build as build_model, Converter
+from core import runtime, build as build_model
 
 
 def train_model(c,run,out,manifest,resume=False):

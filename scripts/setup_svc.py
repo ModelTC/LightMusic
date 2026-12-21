@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Download locked public SVC assets or verify the current installation; never install/downgrade packages."""
 import argparse
-import hashlib
 import json
 import shutil
 import sys

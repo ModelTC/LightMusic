@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
-import math
 from pathlib import Path
 import re
 import sys
@@ -19,7 +18,7 @@ from .common.voice_paths import portable_path
 BASE_CHECKPOINT = "models/Seed-VC/DiT_seed_v2_uvit_whisper_base_f0_44k_bigvgan_pruned_ft_ema_v2.pth"
 BASE_CONFIG = "models/Seed-VC/config_dit_mel_seed_uvit_whisper_base_f0_44k.yml"
 from .common.voice_config import (
-    SEPARATION_TOOL, read_json, stage_artifacts, validation_mix_stems, validation_windows, write_new_config,
+    SEPARATION_TOOL as SEPARATION_TOOL, stage_artifacts, validation_mix_stems, validation_windows, write_new_config,
     checked_recordings as _checked_recordings,
 )
 

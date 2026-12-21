@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from ..audio import inspect_audio, sha256
+from ..audio import inspect_audio
 from ..common.io import write_json
 from ..common.validation import verify_components, verify_delivery
 from .analysis import describe_audio

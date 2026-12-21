@@ -1,5 +1,4 @@
 """RVC routing, retrieval numerical stability, profile integrity and split leakage."""
-import copy
 import json
 import tempfile
 import unittest

@@ -8,6 +8,7 @@ import tempfile
 import soundfile as sf
 import yaml
 from ..audio import sha256
+from ..vocal_routing import ROLES
 from .io import identity
 from .voice_paths import portable_path
 
@@ -142,11 +143,24 @@ def stage_artifacts(state, stage, roles, optional_roles=()):
 
 
 def validation_mix_stems(state):
-    """Resolve the original 04 mix inputs or the newer lead + retained backing bed."""
+    """Pair the primary stage 05 conversion source with the retained stage 04 mix."""
     stage = '04_vocal_separation'
-    stems = stage_artifacts(state, stage, ('vocals', 'instrumental'), optional_roles=('mix_bed',))
-    stems.setdefault('mix_bed', stems['instrumental'])
-    return stems
+    params = state.get('stages', {}).get(stage, {}).get('params', {})
+    route = params.get('route', 'lead')
+    if route not in ROLES:
+        raise ValueError(f'Unknown stage 04 vocal route: {route}')
+    primary = ROLES[route][0]
+    source = 'backing' if primary == 'backing' else 'vocals'
+    plan_key = 'file:stem_plan.json'
+    stems = stage_artifacts(state, stage, ('instrumental',), optional_roles=(source, 'mix_bed', plan_key))
+    if source not in stems or ('route' in params and 'mix_bed' not in stems):
+        raise ValueError(f'Missing stage 04 {source} or mix_bed for {route} validation')
+    if plan_key in stems:
+        plan = read_json(stems[plan_key])
+        if plan.get('route', 'lead') != route or plan['converted_stem'] != primary:
+            raise ValueError('Stage 04 route differs from its stem plan')
+    return {'vocals': stems[source], 'instrumental': stems['instrumental'],
+            'mix_bed': stems.get('mix_bed', stems['instrumental'])}
 
 
 def validation_windows(values, duration):

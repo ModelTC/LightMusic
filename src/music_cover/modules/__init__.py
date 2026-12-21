@@ -1,5 +1,6 @@
 """Ordered stage registry. Dependencies and artifact roles are declared in each module."""
 import importlib
+import math
 
 NAMES = ('prepare', 'source_score', 'pitch_adaptation', 'style_generation', 'vocal_separation',
          'voice_conversion', 'mix', 'stem_separation', 'final_score', 'stem_midi', 'evaluation', 'delivery')
@@ -25,3 +26,14 @@ def normalize(value):
     if not matches:
         raise ValueError(f'Unknown stage {value}; choose from {", ".join(IDS)}')
     return matches[0]
+
+
+def validate_config(module, request, config):
+    """Check public stage settings for plans, CLI runs and direct engine callers."""
+    unknown = set(config) - set(module.DEFAULTS)
+    if unknown:
+        raise ValueError(f'Unknown settings for {module.ID}: {sorted(unknown)}')
+    timeout = config.get('timeout_seconds', 10800)
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError('timeout_seconds must be positive and finite')
+    return module.params(request, config)

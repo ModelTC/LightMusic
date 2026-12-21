@@ -1,5 +1,4 @@
 """LoRA workflow regressions: bad input must not corrupt completed training state."""
-import argparse
 import contextlib
 import io
 import json
@@ -11,7 +10,6 @@ from unittest.mock import patch
 
 import numpy as np
 import soundfile as sf
-import yaml
 
 from music_cover.audio import sha256
 from music_cover.common.io import write_json

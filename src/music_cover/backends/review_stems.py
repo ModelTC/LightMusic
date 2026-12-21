@@ -1,23 +1,18 @@
 from __future__ import annotations
-import csv
 import gc
-import html
 import json
-import math
-import os
 import random
 import shutil
 import subprocess
-import zipfile
 from pathlib import Path
 import numpy as np
 import soundfile as sf
-from ..audio import fit_length, inspect_audio, read_at, sha256
+from ..audio import inspect_audio, read_at, sha256
 from ..common.paths import ROOT
 from ..common.resources import resource_data
-from ..common.io import write_json as save_json, artifact_paths
+from ..common.io import write_json as save_json
 
-from ..common.review_audio import RATE, LEAF_ROLES, PITCHED_ROLES, LABELS, stereo_aligned, mix_components, write_stem
+from ..common.review_audio import RATE, LEAF_ROLES, LABELS, stereo_aligned, mix_components, write_stem
 
 def separate_review(request, output):
     import torch
@@ -32,8 +27,15 @@ def separate_review(request, output):
     random.seed(int(request.get("seed", 42)))
     torch.manual_seed(int(request.get("seed", 42)))
     metrics = json.loads(Path(request["mix_metrics"]).read_text())
-    master, voices, accompaniment, residual = mix_components(
-        request["final"], request["vocal"], request["instrumental"], metrics)
+    if 'vocal_post_gain' in request:
+        # Preserve stereo retained leads and the actual gain envelope of converted backing.
+        master = read_at(request['final'], RATE)
+        voices = stereo_aligned(request['vocal_post_gain'], len(master))
+        accompaniment = stereo_aligned(request['instrumental_post_gain'], len(master))
+        residual = master - voices - accompaniment
+    else:
+        master, voices, accompaniment, residual = mix_components(
+            request["final"], request["vocal"], request["instrumental"], metrics)
     frames = len(master)
     if 'backing_post_gain' in request:
         backing = stereo_aligned(request['backing_post_gain'], frames)
@@ -94,12 +96,16 @@ def separate_review(request, output):
 
     total = np.zeros_like(master, dtype=np.float64)
     entries = {}
+    joint = metrics.get("route") == "joint" and "backing_post_gain" in request
+    labels = dict(LABELS)
+    if joint:
+        labels.update(lead_vocals="总人声（合并换声）", backing_vocals="伴唱占位（静音）")
     for role in ("vocals", "instrumental", *LEAF_ROLES):
         path = stems / f"{role}.wav"
         info = inspect_audio(path)
         if info["frames"] != frames or info["sample_rate"] != RATE or info["channels"] != 2:
             raise RuntimeError(f"Unaligned review stem: {role}")
-        info.update(path=f"audio/{role}.wav", label=LABELS[role],
+        info.update(path=f"audio/{role}.wav", label=labels[role],
                     sum_with_leaf_tracks=role in LEAF_ROLES,
                     status="near_silent" if info["rms"] < 1e-5 else "audio_present_not_quality_verified")
         entries[role] = info
@@ -112,6 +118,8 @@ def separate_review(request, output):
     sf.write(output / "stems_recombined.wav", total, RATE, subtype="FLOAT")
     models = resource_data(ROOT, "review_stems")
     vocal_source = "04 lead separation via 06 post-gain stems"
+    if joint:
+        vocal_source = "06 joint conversion: lead_vocals carries total vocals; backing_vocals is silent"
     if "backing_post_gain" not in request:
         models = {"assets": models["assets"] + resource_data(ROOT, "lead_duo")["assets"]}
         vocal_source = "07 lead separation of converted vocals"
@@ -124,7 +132,7 @@ def separate_review(request, output):
         "reconstruction": {"max_abs_error": maximum, "rms_error": float(np.sqrt(np.mean(error ** 2))),
                            "includes_residuals": True, "proves_separation_quality": False},
         "mix_gains": {"master_gain": metrics["final"]["master_gain"], "vocal_gain": metrics["vocal_gain"]},
-        "models": models, "vocal_source": vocal_source,
+        "models": models, "vocal_source": vocal_source, "route": metrics.get("route", "lead"),
         "limitations": ["Model estimates, not original recording stems; leakage is possible.",
                         "Backing vocal estimate can contain lead reverb or artifacts, not proof of harmony singers.",
                         "Other can contain synths/strings; a named stem does not prove that instrument is present.",

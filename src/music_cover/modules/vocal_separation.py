@@ -5,17 +5,18 @@ import subprocess
 import soundfile as sf
 
 from ..audio import decode
+from ..vocal_routing import ROLES, route_for, transpose_track
 from ..common.io import write_json
 from ..common.resources import requirements
 
 ID = '04_vocal_separation'
 DEFAULTS = {'timeout_seconds': 10800}
-CODE = ['audio.py', 'backends/separator.py', 'backends/lead_duo.py']
+CODE = ['vocal_routing.py', 'audio.py', 'backends/separator.py', 'backends/lead_duo.py']
 TIMELINE = {'*': '{arrangement}'}
 
 
 def backends(r, c):
-    return ['separator', 'lead_duo']
+    return ['separator'] if route_for(r) == 'joint' else ['separator', 'lead_duo']
 
 
 def requires(r):
@@ -25,7 +26,9 @@ def requires(r):
 
 
 def inputs(ctx):
-    files = {str(path.relative_to(ctx.root)): path for path in requirements(ctx.root, 'lead_duo')[1:]}
+    files = {}
+    if route_for(ctx.request) != 'joint':
+        files.update({str(path.relative_to(ctx.root)): path for path in requirements(ctx.root, 'lead_duo')[1:]})
     if ctx.request.get('arrangement') == 'original':
         files['cover'] = ctx.output('00_prepare', 'source')
         files['plan'] = ctx.output('02_pitch_adaptation', 'plan')
@@ -38,7 +41,7 @@ def inputs(ctx):
 
 
 def params(r, c):
-    return {**c, 'arrangement': r.get('arrangement', 'generated')}
+    return {**c, 'route': route_for(r), 'arrangement': r.get('arrangement', 'generated')}
 
 
 def check_transposition_tools():
@@ -73,28 +76,42 @@ def run(ctx, out, i, p):
         decode(i['cover'], out / 'separation_input.wav')
         ctx.execute('separator', 'separate', out, '--input', out / 'separation_input.wav')
         total, instruments = out / 'vocals.wav', out / 'instrumental.wav'
-    ctx.execute('separator', 'lead', out, '--input', total)
+    route = p.get('route', 'lead')
+    if route == 'joint':
+        stems = [('vocals', total)]
+    else:
+        ctx.execute('separator', 'lead', out, '--input', total)
+        stems = [('vocals', out / 'lead.wav'), ('backing', out / 'backing.wav')]
     tracks = {}
-    for role, source in [('vocals', out / 'lead.wav'), ('backing', out / 'backing.wav'), ('instrumental', instruments)]:
+    for role, source in stems + [('instrumental', instruments)]:
         if semitones:
             target = out / f'{role}_transposed.wav'
-            shift(source, target, semitones, lead=role == 'vocals')
+            transpose_track(source, target, semitones, role == 'vocals')
         elif source.parent != out:
             target = out / source.name
             shutil.copyfile(source, target)
         else:
             target = source
         tracks[role] = target
-    bed, bed_rate = sf.read(tracks['instrumental'], dtype='float32', always_2d=True)
-    for role, name in [('backing', 'mix_bed'), ('vocals', 'cover')]:
-        if name == 'cover' and 'plan' not in i:
-            break
-        wave, wave_rate = sf.read(tracks[role], dtype='float32', always_2d=True)
-        if bed_rate != wave_rate or wave.shape != bed.shape:
+
+    bed, rate = sf.read(tracks['instrumental'], dtype='float32', always_2d=True)
+    cover = bed.copy()
+    retained = ['instrumental']
+    for role, _ in stems:
+        name = ('total' if route == 'joint' else 'lead') if role == 'vocals' else 'backing'
+        wave, sr = sf.read(tracks[role], dtype='float32', always_2d=True)
+        if rate != sr or wave.shape != bed.shape:
             raise ValueError(f'Unaligned {role} after transposition')
-        bed += wave
-        tracks[name] = out / f'{name}.wav'
-        sf.write(tracks[name], bed, bed_rate, subtype='FLOAT')
-    write_json(out / 'stem_plan.json', {'applied_audio_semitones': semitones, 'converted_stem': 'lead',
-                                        'retained_stems': ['backing', 'instrumental']})
+        cover += wave
+        if name not in ROLES[route]:
+            bed += wave
+            retained.append(name)
+    tracks['mix_bed'] = out / 'mix_bed.wav'
+    sf.write(tracks['mix_bed'], bed, rate, subtype='FLOAT')
+    if 'plan' in i:
+        tracks['cover'] = out / 'cover.wav'
+        sf.write(tracks['cover'], cover, rate, subtype='FLOAT')
+    write_json(out / 'stem_plan.json', {'applied_audio_semitones': semitones, 'route': route,
+                                        'converted_stem': ROLES[route][0], 'converted_stems': list(ROLES[route]),
+                                        'retained_stems': retained})
     return tracks

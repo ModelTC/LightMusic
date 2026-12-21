@@ -1,5 +1,5 @@
 """Isolated SVC experimental backends. No changes to Seed-VC or default SVC."""
-import contextlib,json,os,pickle,sys,time,types
+import contextlib,pickle,time,types
 from pathlib import Path
 import numpy as np,soundfile as sf,torch,librosa
 from music_cover.common.paths import ROOT

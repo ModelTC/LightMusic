@@ -74,7 +74,7 @@ class RunPaths:
 
     def request(self, value, *, portable=False):
         result = deepcopy(value)
-        for key in ('song', 'lyrics', 'reference'):
+        for key in ('song', 'lyrics', 'reference', 'backing_reference', 'backing_voice_profile'):
             if result.get(key):
                 result[key] = self.project_relative(result[key]) if portable else str(self.resolve(result[key]))
         return result

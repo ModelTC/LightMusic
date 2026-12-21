@@ -1,0 +1,28 @@
+{
+  "input_dir": "data/batch/originals",
+  "output_dir": "outputs/voice_conversion",
+  "backend": "rvc",
+  "vocal_mode": "both",
+  "both_strategy": "joint",
+  "transpose": "0",
+  "range_reference": "data/raw/references/lead/range.wav",
+  "rvc": {
+    "model": "models/voices/lead/rvc/model.pth",
+    "settings": {
+      "index_rate": 0.5,
+      "protect": 0.33,
+      "chunk_seconds": 8,
+      "overlap_seconds": 0.2,
+      "pad_seconds": 0.5
+    }
+  },
+  "svc": {
+    "model": "models/voices/lead/so_vits_svc/model.pth",
+    "settings": {
+      "noise_scale": 0.1,
+      "chunk_seconds": 8,
+      "overlap_seconds": 0.2,
+      "pad_seconds": 0.5
+    }
+  }
+}

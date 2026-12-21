@@ -6,14 +6,13 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import traceback
 from pathlib import Path
 import yaml
 from .common.paths import ROOT
 from .common.io import write_json, identity
-from .audio import sha256, decode, inspect_audio
+from .audio import sha256
 from .svc import check_assets, UPSTREAM_COMMIT, check_model_config
 
 
@@ -44,9 +43,19 @@ def prepare_audio(audio, sr, settings):
     return audio * gain, {'source_peak': peak, 'gain': gain, 'prepared_peak': peak * gain}
 
 
+def train_only(c):
+    policy = c.get('split_policy', 'held_out')
+    if policy not in ('held_out', 'train_only'):
+        raise ValueError('Invalid SVC split_policy')
+    return policy == 'train_only'
+
+
 def load_config(filename):
     c = yaml.safe_load(path(filename).read_text())
-    for key in ('voice_id', 'version', 'source_dataset', 'dataset_dir', 'reference', 'training', 'validation'):
+    required = ('voice_id', 'version', 'source_dataset', 'dataset_dir', 'reference', 'training')
+    if not train_only(c):
+        required += ('validation',)
+    for key in required:
         if key not in c: raise ValueError('Missing SVC config: '+key)
     for key in ('voice_id','version'):
         if not re.fullmatch(r'[A-Za-z0-9_-]+', c[key]): raise ValueError('Unsafe '+key)
@@ -61,15 +70,22 @@ def load_config(filename):
 
 def source_manifest(c):
     folder=path(c['source_dataset']); m=json.loads((folder/'manifest.json').read_text())
-    if m['voice_id'] != c['voice_id'] or m.get('smoke_test'): raise ValueError('Require a matching held-out singer dataset')
+    if m['voice_id'] != c['voice_id'] or m.get('smoke_test'): raise ValueError('Require a matching singer dataset')
+    only = train_only(c)
+    if only != (m.get('split_policy') == 'train_only'):
+        raise ValueError('Config and source manifest must agree on train_only')
+    if only and (not m['clips'] or any(x['split'] != 'train' for x in m['clips'])):
+        raise ValueError('train_only requires nonempty, exclusively train clips')
     groups={}; hashes={}
     for row in m['clips']:
         f=(folder/row['path']).resolve()
         if not f.is_relative_to(folder) or sha256(f)!=row['sha256']: raise ValueError('Source dataset changed or invalid path')
+        if only and row['sha256'] in hashes:
+            raise ValueError('Duplicate train_only clip')
         for table,key in ((groups,row['group']),(hashes,row['sha256'])):
             if key in table and table[key]!=row['split']: raise ValueError('Dataset split leakage')
             table[key]=row['split']
-    if not {'train','validation','test'} <= set(groups.values()): raise ValueError('Need train/validation/test groups')
+    if not only and not {'train','validation','test'} <= set(groups.values()): raise ValueError('Need train/validation/test groups')
     if sha256(path(c['reference'])) != m['reference_sha256']: raise ValueError('Reference differs from source manifest')
     return m
 
@@ -77,6 +93,12 @@ def source_manifest(c):
 def prepared(c):
     m=json.loads((path(c['dataset_dir'])/'manifest.json').read_text())
     original=source_manifest(c)
+    if train_only(c):
+        if m.get('split_policy') != 'train_only' or any(r['split'] != 'train' for r in m['clips']):
+            raise ValueError('Prepared train_only split mismatch')
+        sources = [(r['path'], r['sha256']) for r in original['clips']]
+        if [(r['source_path'], r['source_sha256']) for r in m['clips']] != sources:
+            raise ValueError('Prepared train_only clips differ from source')
     if m['source_manifest_sha256']!=sha256(path(c['source_dataset'])/'manifest.json'): raise ValueError('Prepared source manifest changed')
     for row in m['artifacts']:
         f=path(c['dataset_dir'])/row['path']
@@ -92,6 +114,9 @@ def prepare(c,run,out,args):
           'voice_id':c['voice_id'],'assets':lock,'format':'44100-mono-PCM16',
           'feature_adapter_sha256':sha256(ROOT/'src/music_cover/backends/svc_contentvec.py'),
           'preparation_code_sha256':sha256(ROOT/'src/music_cover/backends/svc_train.py')}
+    splits = ('train',) if train_only(c) else ('train', 'validation', 'test')
+    if train_only(c):
+        spec['split_policy'] = 'train_only'
     if 'audio' in c:
         spec['audio_preparation'] = audio_settings(c)
     if destination.exists():
@@ -111,14 +136,19 @@ def prepare(c,run,out,args):
             clips.append({**row,'source_path':row['path'],'source_sha256':row['sha256'],
                           'path':rel,'sha256':sha256(target),'subtype':'PCM_16','audio_preparation':levels})
         prepare_features(temporary,clips,run/'prepare_runtime')
-        for split in ('train','validation','test'):
+        for split in splits:
             (temporary/(split+'.txt')).write_text(''.join(str(destination/x['path'])+'\n' for x in clips if x['split']==split))
         artifacts=[{'path':str(f.relative_to(temporary)),'sha256':sha256(f)} for f in sorted(temporary.rglob('*')) if f.is_file()]
         m={**spec,'identity':identity(spec),'clips':clips,'artifacts':artifacts,'schema_version':1}
         write_json(temporary/'manifest.json',m);temporary.rename(destination)
     config=json.loads((ROOT/'third_party/so-vits-svc/configs_template/config_template.json').read_text())
     config['spk']={c['voice_id']:0};config['model']['n_speakers']=1
-    config['data'].update(training_files=str(destination/'train.txt'),validation_files=str(destination/'validation.txt'))
+    config['data']['training_files'] = str(destination/'train.txt')
+    if train_only(c):
+        config['data'].pop('validation_files', None)
+        config['train']['seed'] = c['training'].get('seed', 42)
+    else:
+        config['data']['validation_files'] = str(destination/'validation.txt')
     config['train'].update(batch_size=c['training']['batch_size'],learning_rate=c['training']['learning_rate'],all_in_mem=True)
     check_model_config(config,c['voice_id'])
     write_json(run/'model_config.json',config);write_json(out/'manifest.json',m);write_json(out/'model_config.json',config)
@@ -174,6 +204,8 @@ def main():
     p.add_argument('--stage',required=True,choices=STAGES);p.add_argument('--config',required=True);p.add_argument('--run',required=True)
     p.add_argument('--resume',action='store_true');p.add_argument('--max-steps',type=int);p.add_argument('--checkpoint',action='append')
     p.add_argument('--evaluation-split',choices=['validation','test'],default='validation');a=p.parse_args();c=load_config(a.config)
+    if train_only(c) and a.stage in ('02_validate', '03_export'):
+        p.error('The held-out validation/export workflow requires held-out data. Use listening selection for train_only.')
     if a.max_steps is not None:
         if a.max_steps<1:p.error('--max-steps must be positive')
         c['training']['max_steps']=a.max_steps

@@ -5,8 +5,7 @@ import json
 import os
 import subprocess
 import sys
-from pathlib import Path
-from .audio import sha256, inspect_audio
+from .audio import sha256
 from .common.paths import ROOT, read_run_state
 from .common.voice_config import stage_artifacts, validation_mix_stems
 from .common.voice_paths import portable_path

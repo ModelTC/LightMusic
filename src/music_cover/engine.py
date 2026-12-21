@@ -16,7 +16,7 @@ from .audio import sha256, inspect_audio
 from .common.io import identity, write_json, artifact_paths
 from .common.paths import ROOT, RunPaths
 from .common import resources
-from .modules import load_modules, active_ids
+from .modules import load_modules, active_ids, validate_config
 from .runtime import DEVICE_OPERATIONS, memory_budget
 
 SCHEMA_VERSION = 2
@@ -47,10 +47,7 @@ class Pipeline:
         self.modules = {m.ID: m for m in (modules if modules is not None else load_modules())}
         self.config = {key: {**m.DEFAULTS, **(config or {}).get(key, {})} for key, m in self.modules.items()}
         for key, module in self.modules.items():
-            unknown = set(self.config[key]) - set(module.DEFAULTS)
-            if unknown: raise ValueError(f'Unknown settings for {key}: {sorted(unknown)}')
-            if self.config[key].get('timeout_seconds', 10800) <= 0: raise ValueError('timeout_seconds must be positive')
-            module.params(request, self.config[key])
+            validate_config(module, request, self.config[key])
         self.run.mkdir(parents=True, exist_ok=True)
         self.lock = (self.run / '.lock').open('a+')
         try:

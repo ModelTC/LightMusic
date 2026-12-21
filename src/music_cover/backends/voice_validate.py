@@ -2,12 +2,10 @@
 import csv
 import html
 import json
-import os
 import random
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 import numpy as np
 import soundfile as sf
 from ..audio import decode, read_at, shift_audio, sha256, export_mp3

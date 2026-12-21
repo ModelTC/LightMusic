@@ -11,7 +11,6 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import median_filter
 
-from .common.io import write_json
 from .pitch import abc_tools
 
 METHOD = 'bidirectional_distribution_v2'

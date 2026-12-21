@@ -1,6 +1,5 @@
 """Official Vevo2 FM-only SVC, bounded to valid Whisper contexts."""
 import importlib.metadata
-import math
 import os
 from pathlib import Path
 import random

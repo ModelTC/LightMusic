@@ -145,7 +145,8 @@ def train_model(c,run,out,features,resume=False):
             with torch.autocast('cuda',dtype=torch.bfloat16,enabled=t['precision']=='bfloat16'):
                 loss=model(**b)['loss']
             if not torch.isfinite(loss):raise RuntimeError('Nonfinite Fish training loss')
-            loss.backward();grad=torch.nn.utils.clip_grad_norm_(model.parameters(),1.0,error_if_nonfinite=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(),1.0,error_if_nonfinite=True)
             optimizer.step();value=float(loss.detach());losses.append(value)
             validation_loss=None
             save=step%t['save_every']==0 or step==t['max_steps']

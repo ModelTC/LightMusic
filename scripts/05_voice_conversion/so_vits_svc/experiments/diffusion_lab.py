@@ -1,7 +1,7 @@
 """Train official SVC Unit2Mel; evaluate both shallow and full diffusion."""
-import argparse,json,time,random,hashlib
+import argparse,json,time,random
 from pathlib import Path
-from core import ROOT,EXP,ASSETS,runtime,Encoder,Converter
+from core import ROOT,EXP,ASSETS,runtime,Encoder
 import numpy as np,soundfile as sf,torch,librosa
 
 p=argparse.ArgumentParser();p.add_argument('mode',choices=['train','infer']);p.add_argument('--kind',choices=['full','shallow'],default='shallow');p.add_argument('--steps',type=int,default=6000);p.add_argument('--request');p.add_argument('--resume',action='store_true');a=p.parse_args()

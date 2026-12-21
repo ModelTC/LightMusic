@@ -32,7 +32,8 @@ def check_blob(name, data):
         issues.append('credential/configuration file')
     if path.name.startswith('._') or path.name == '.DS_Store' or '__pycache__' in path.parts:
         issues.append('OS or Python cache metadata')
-    if path.parts[0] in {'src', 'scripts', 'configs'} and path.suffix in {'.py', '.sh', '.json', '.yaml', '.yml', '.txt'}:
+    source = path.parts[0] in {'src', 'scripts', 'configs', 'batch_lm'} or name.startswith('batch_')
+    if source and path.suffix in {'.py', '.sh', '.json', '.yaml', '.yml', '.txt'}:
         text = data.decode('utf-8', errors='replace')
         snapshot = name.startswith('configs/') and path.name.endswith('.installed.txt')
         if name != 'scripts/check_release.py' and not snapshot and MACHINE_PATH.search(text):
@@ -66,6 +67,14 @@ def check(root=ROOT, staged=True):
             errors.append(f'{name}: symlink in source publication; keep ordinary source files'); continue
         data = git(root, 'cat-file', 'blob', oid)
         errors += check_blob(name, data)
+        if name.endswith('.md'):
+            path = PurePosixPath(name)
+            other = path.stem[:-3] if path.stem.endswith('_CN') else path.stem + '_CN'
+            peer = path.with_name(other + '.md')
+            if str(peer) not in index:
+                errors.append(f'{name}: missing translation {peer}')
+            elif f']({peer.name})'.encode() not in data:
+                errors.append(f'{name}: link to {peer.name} is missing')
         if name.startswith('configs/') and name.endswith('.installed.txt') and re.search(rb'@ file:|^-e /', data, re.MULTILINE):
             warnings.append(f'{name}: historical environment fingerprint contains local wheel provenance; preserved for run identity, not an install requirements file. Review before publishing.')
         checked.append({'path': name, 'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)})

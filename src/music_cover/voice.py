@@ -79,9 +79,11 @@ def resolve_voice(mode='zero_shot', profile=None, root=ROOT, backend='seed_vc'):
 
 def voice_record(resolved):
     result = {k: v for k, v in resolved.items() if not isinstance(v, Path)}
-    if resolved.get('backend') in {'seed_vc', 'rvc', 'fish_diffusion', 'yingmusic_svc', 'soulx_singer_svc', 'vevo2'}: result['path_base'] = 'project'
+    portable = resolved.get('backend') in {'seed_vc', 'rvc', 'fish_diffusion', 'yingmusic_svc', 'soulx_singer_svc', 'vevo2'}
+    if portable:
+        result['path_base'] = 'project'
     for key in ('checkpoint', 'config', 'profile', 'validation', 'index', 'index_manifest', 'adapter', 'reference', 'training'):
         if key in resolved:
-            result[key] = {'path': portable_path(resolved[key]) if resolved.get('backend') in {'seed_vc', 'rvc', 'fish_diffusion', 'yingmusic_svc', 'soulx_singer_svc', 'vevo2'} else str(resolved[key]),
+            result[key] = {'path': portable_path(resolved[key]) if portable else str(resolved[key]),
                            'sha256': sha256(resolved[key])}
     return result

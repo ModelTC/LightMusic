@@ -1,22 +1,14 @@
 from __future__ import annotations
 import csv
-import gc
-import html
 import json
 import math
-import os
-import random
-import shutil
-import subprocess
-import zipfile
 from pathlib import Path
 import numpy as np
-import soundfile as sf
-from ..audio import fit_length, inspect_audio, read_at, sha256
+from ..audio import inspect_audio, sha256
 from ..common.paths import ROOT
-from ..common.io import write_json as save_json, artifact_paths
+from ..common.io import write_json as save_json
 
-from ..common.review_audio import RATE, LEAF_ROLES, PITCHED_ROLES, LABELS, stereo_aligned, mix_components, write_stem
+from ..common.review_audio import PITCHED_ROLES
 
 def write_midi(path, tracks, duration):
     """Seconds-based MIDI, fixed 120 BPM timebase, no musical quantization."""

@@ -9,6 +9,9 @@ request:
   reference_duration: 20
   arrangement: original
   transpose: 0
+  vocal_mode: both  # both, lead, backing
+  both_strategy: joint  # joint or separate when converting both parts
+  # backing_reference: data/raw/references/backing/reference.wav  # separate or backing only
   seed: 42
   steps: 30  # Seed-VC only; YingMusic=100, SoulX=32, Vevo2=32 are fixed.
   gpu: "0"

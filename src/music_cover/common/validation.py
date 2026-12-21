@@ -1,5 +1,6 @@
 """Model-free validation shared by evaluation, delivery and the independent verifier."""
 import hashlib
+from contextlib import ExitStack
 import json
 import zipfile
 from html.parser import HTMLParser
@@ -8,12 +9,9 @@ from urllib.parse import unquote, urlsplit
 import numpy as np
 import soundfile as sf
 
-def digest(path):
-    result = hashlib.sha256()
-    with path.open('rb') as stream:
-        for block in iter(lambda : stream.read(8 * 1024 ** 2), b''):
-            result.update(block)
-    return result.hexdigest()
+from ..audio import sha256 as digest
+from .review_audio import LEAF_ROLES, RATE
+
 
 class Links(HTMLParser):
 
@@ -29,61 +27,58 @@ def verify_components(final_path, root, midi_root):
     import pretty_midi
     (final_path, root, midi_root) = map(Path, (final_path, root, midi_root))
     stems = json.loads((root / 'stems.json').read_text())
-    if not digest(final_path) == stems['input_final_sha256']:
-        raise ValueError("Artifact validation failed: digest(final_path) == stems['input_final_sha256']")
-    expected = {'lead_vocals', 'backing_vocals', 'drums', 'bass', 'guitar', 'piano', 'other', 'instrumental_vocal_leak', 'instrumental_residual', 'mix_residual'}
-    if not set(stems['leaf_sum_roles']) == expected:
-        raise ValueError("Artifact validation failed: set(stems['leaf_sum_roles']) == expected")
-    for (role, spec) in stems['stems'].items():
+    if digest(final_path) != stems['input_final_sha256']:
+        raise ValueError('The separated stems were made from a different mix')
+    roles = stems['leaf_sum_roles']
+    if sorted(roles) != sorted(LEAF_ROLES):
+        raise ValueError('Incorrect or duplicate reconstruction stems')
+    for role, spec in stems['stems'].items():
         path = root / spec['path']
         info = sf.info(path)
-        if not (info.samplerate, info.channels, info.frames) == (48000, 2, stems['frames']):
-            raise ValueError(role)
-        if not info.subtype == 'FLOAT':
-            raise ValueError(role)
-        if not digest(path) == spec['sha256']:
-            raise ValueError(role)
-    readers = [sf.SoundFile(root / stems['stems'][role]['path']) for role in stems['leaf_sum_roles']]
-    (maximum, count, squared_error) = (0.0, 0, 0.0)
-    try:
-        with sf.SoundFile(final_path) as final:
-            while True:
-                reference = final.read(65536, dtype='float64', always_2d=True)
-                if not len(reference):
-                    break
-                parts = [stream.read(len(reference), dtype='float64', always_2d=True) for stream in readers]
-                if not all((x.shape == reference.shape and np.isfinite(x).all() for x in parts)):
-                    raise ValueError('Artifact validation failed: all((x.shape == reference.shape and np.isfinite(x).all() for x in parts))')
-                error = np.sum(parts, axis=0) - reference
-                maximum = max(maximum, float(np.max(np.abs(error))))
-                squared_error += float(np.sum(error ** 2))
-                count += error.size
-        if not maximum < 2e-06:
-            raise ValueError(maximum)
-    finally:
-        for stream in readers:
-            stream.close()
+        if (info.samplerate, info.channels, info.frames, info.subtype) != (RATE, 2, stems['frames'], 'FLOAT'):
+            raise ValueError(f'Invalid audio format or length for {role}')
+        if digest(path) != spec['sha256']:
+            raise ValueError(f'Stem checksum mismatch for {role}')
+
+    maximum = squared_error = 0.0
+    count = 0
+    with ExitStack() as files:
+        readers = [files.enter_context(sf.SoundFile(root / stems['stems'][role]['path'])) for role in roles]
+        final = files.enter_context(sf.SoundFile(final_path))
+        if not final.frames or final.frames != stems['frames'] or final.channels != 2 or final.samplerate != RATE:
+            raise ValueError('Stem timeline does not match the final mix')
+        for reference in final.blocks(blocksize=65536, dtype='float64', always_2d=True):
+            parts = [stream.read(len(reference), dtype='float64', always_2d=True) for stream in readers]
+            if any(x.shape != reference.shape for x in parts):
+                raise ValueError('Truncated reconstruction stem')
+            error = np.sum(parts, axis=0) - reference
+            if not np.isfinite(error).all():
+                raise ValueError('Non-finite samples in stems or final mix')
+            maximum = max(maximum, float(np.max(np.abs(error))))
+            squared_error += float(np.sum(error ** 2))
+            count += error.size
+    if maximum >= 2e-6:
+        raise ValueError(f'Stem reconstruction error {maximum}')
     midi_summary = json.loads((midi_root / 'midi.json').read_text())
     midi_counts = {}
     for (role, spec) in midi_summary['tracks'].items():
         path = midi_root / spec['file']
         parsed = pretty_midi.PrettyMIDI(str(path))
         notes = [n for instrument in parsed.instruments for n in instrument.notes]
-        if not len(notes) == spec['notes']:
+        if len(notes) != spec['notes']:
             raise ValueError(role)
         if not abs(mido.MidiFile(path).length - stems['duration_s']) < 0.002:
             raise ValueError(role)
         if not all((0 <= n.start < n.end <= stems['duration_s'] + 0.002 for n in notes)):
             raise ValueError(role)
-        if role == 'drums_onsets':
-            if not all((i.is_drum for i in parsed.instruments)):
-                raise ValueError(role)
+        if role == 'drums_onsets' and any(not i.is_drum for i in parsed.instruments):
+            raise ValueError(role)
         midi_counts[role] = len(notes)
-    if not midi_counts['lead_vocals'] > 0:
+    if not midi_counts['lead_vocals']:
         raise ValueError('Lead MIDI unexpectedly empty')
-    if not midi_counts['arrangement_estimate'] > 0:
-        raise ValueError("Artifact validation failed: midi_counts['arrangement_estimate'] > 0")
-    return {'technical_validation': 'passed', 'duration_s': stems['duration_s'], 'audio_stems': len(stems['stems']), 'leaf_stems': len(expected), 'reconstruction_max_abs_error': maximum, 'reconstruction_rms_error': (squared_error / count) ** 0.5, 'midi_note_counts': midi_counts, 'empty_midi_tracks': [role for (role, count) in midi_counts.items() if not count], 'subjective_quality': 'awaiting_human_review'}
+    if not midi_counts['arrangement_estimate']:
+        raise ValueError("Arrangement MIDI unexpectedly empty")
+    return {'technical_validation': 'passed', 'duration_s': stems['duration_s'], 'audio_stems': len(stems['stems']), 'leaf_stems': len(roles), 'reconstruction_max_abs_error': maximum, 'reconstruction_rms_error': (squared_error / count) ** 0.5, 'midi_note_counts': midi_counts, 'empty_midi_tracks': [role for (role, count) in midi_counts.items() if not count], 'subjective_quality': 'awaiting_human_review'}
 
 def verify_delivery(deliver, review=True):
     deliver = Path(deliver).resolve()
@@ -91,37 +86,56 @@ def verify_delivery(deliver, review=True):
     from ..audio import inspect_audio
     for (name, key) in [('final.wav', 'final'), ('final.mp3', 'final_mp3')]:
         metadata = inspect_audio(deliver / name)
-        if not metadata['sha256'] == checks[key]['sha256']:
+        if metadata['sha256'] != checks[key]['sha256']:
             raise ValueError(name)
-        if not (metadata['sample_rate'] == 48000 and metadata['channels'] == 2):
+        if (metadata['sample_rate'], metadata['channels']) != (RATE, 2):
             raise ValueError(name)
         if not abs(metadata['duration_s'] - checks['final']['duration_s']) < 0.1:
             raise ValueError(name)
+    route = checks.get('route')
+    if route is None and checks.get('vocal_routing') == 'converted_lead_retained_backing':
+        route = 'lead'
     if 'dry_vocal_sha256' in checks:
-        for name in ('vocals_before.wav', 'vocals_after.wav'):
+        dry = ['vocals_before.wav', 'vocals_after.wav']
+        if route == 'separate':
+            dry.append('backing_after.wav')
+        for name in dry:
             if digest(deliver / name) != checks['dry_vocal_sha256'][name]:
                 raise ValueError(f'Delivered {name} differs from upstream vocal')
-    pages = [deliver / 'listen.html']
     result = {'technical_validation': 'passed', 'subjective_quality': 'awaiting_human_review'}
-    if checks.get('vocal_routing') == 'converted_lead_retained_backing':
+    if route is not None:
         from ..audio import read_at, fit_length
         frames = checks['final']['frames']
         gain = checks['final']['master_gain']
-        total = read_at(deliver / 'vocal_post_gain.wav')
-        aligned = read_at(deliver / 'vocals_after.wav')
-        if aligned.shape != (frames, 1) or total.shape != (frames, 2):
-            raise ValueError('Delivered vocals_after.wav or its post-gain stem has the wrong dimensions')
-        aligned *= gain * checks['vocal_gain']
-        if not np.allclose(total, aligned, rtol=0, atol=2e-6):
-            raise ValueError('Delivered vocals_after.wav differs from its post-gain stem')
-        del aligned
-        for role in ('backing', 'instrumental'):
-            expected = fit_length(read_at(deliver / f'{role}.wav'), frames) * gain
+        if route not in ('lead', 'backing', 'joint', 'separate'):
+            raise ValueError(f'Invalid vocal route: {route}')
+        components = {
+            'instrumental': ('instrumental.wav', 1),
+            'vocal': ('vocals_after.wav', checks['vocal_gain']),
+            'backing': ('backing.wav', 1),
+        }
+        if route == 'joint':
+            components['backing'] = (None, 0)
+        elif route == 'backing':
+            components['backing'] = components['vocal']
+            components['vocal'] = ('lead.wav', 1)
+        elif route == 'separate':
+            components['backing'] = ('backing_after.wav', 1)
+        total = read_at(deliver / 'mix_residual.wav')
+        if total.shape != (frames, 2):
+            raise ValueError('Invalid mix residual shape')
+        for role, (filename, scale) in components.items():
             actual = read_at(deliver / f'{role}_post_gain.wav')
-            if actual.shape != expected.shape or not np.allclose(actual, expected, rtol=0, atol=2e-6):
-                raise ValueError(f'Delivered {role} differs from its post-gain stem')
+            if filename is None:
+                expected = 0  # Joint vocals already include backing.
+            else:
+                source = read_at(deliver / filename)
+                if filename == 'vocals_after.wav' and source.shape != (frames, 1):
+                    raise ValueError('Delivered vocals_after.wav has the wrong dimensions')
+                expected = fit_length(source, frames) * (gain * scale)
+            if actual.shape != (frames, 2) or not np.allclose(actual, expected, rtol=0, atol=2e-6):
+                raise ValueError(f'Delivered {role} differs from its post-gain stem ({filename})')
             total += actual
-        total += read_at(deliver / 'mix_residual.wav')
         if not np.allclose(total, read_at(deliver / 'final.wav'), rtol=0, atol=2e-6):
             raise ValueError('Lead, backing, instrumental and residual do not reconstruct final')
         result['post_gain_roles_verified'] = True
@@ -134,7 +148,7 @@ def verify_delivery(deliver, review=True):
                 raise ValueError(rel)
             if not (path.is_file() and path.stat().st_size == item['bytes']):
                 raise ValueError(rel)
-            if not digest(path) == item['sha256']:
+            if digest(path) != item['sha256']:
                 raise ValueError(f'Hash mismatch: {rel}')
         result.update(verify_components(deliver / 'final.wav', root, root))
         if result.get('post_gain_roles_verified'):
@@ -144,14 +158,13 @@ def verify_delivery(deliver, review=True):
                 if actual.shape != expected.shape or not np.allclose(actual, expected, rtol=0, atol=2e-6):
                     raise ValueError(f'Review stem {leaf} differs from delivered {top} stem')
         result['checked_payload_files'] = len(manifest['files'])
-        pages.append(root / 'index.html')
         with zipfile.ZipFile(root / 'midi_bundle.zip') as archive:
-            if not archive.testzip() is None:
-                raise ValueError('Artifact validation failed: archive.testzip() is None')
+            if archive.testzip() is not None:
+                raise ValueError('Corrupt MIDI archive')
             for name in archive.namelist():
                 if not (root / name).resolve().is_relative_to(root.resolve()):
-                    raise ValueError('Artifact validation failed: (root / name).resolve().is_relative_to(root.resolve())')
-                if not hashlib.sha256(archive.read(name)).hexdigest() == digest(root / name):
+                    raise ValueError('MIDI archive path escapes review directory')
+                if hashlib.sha256(archive.read(name)).hexdigest() != digest(root / name):
                     raise ValueError(name)
     pages = sorted(deliver.rglob('*.html'))
     for page in pages:

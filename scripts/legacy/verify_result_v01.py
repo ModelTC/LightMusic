@@ -109,12 +109,12 @@ def main():
     from modules.campplus.DTDNN import CAMPPlus
     speaker = CAMPPlus(feat_dim=80, embedding_size=192).eval().to("cuda")
     speaker.load_state_dict(torch.load(ROOT / "models/CAMPPlus/campplus_cn_common.bin", map_location="cpu", weights_only=True))
-    def embedding(wave):
+    def embedding(wave, encoder=speaker):
         features = torchaudio.compliance.kaldi.fbank(torch.from_numpy(wave).unsqueeze(0),
                                                    num_mel_bins=80, dither=0, sample_frequency=16000)
         features -= features.mean(dim=0, keepdim=True)
         with torch.inference_mode():
-            vector = speaker(features.unsqueeze(0).to("cuda"))[0]
+            vector = encoder(features.unsqueeze(0).to("cuda"))[0]
         return torch.nn.functional.normalize(vector, dim=0)
     reference, _ = librosa.load(output / "reference.wav", sr=16000, mono=True)
     target_vector = embedding(reference)
@@ -134,7 +134,7 @@ def main():
         "mean_cosine_after": float(np.mean([row["vocals_after"] for row in similarities])),
         "limitation": "跨语言、说话与歌唱差异会影响分数；不能将该值解读为身份确认或听感达标。",
     }
-    del speaker, target_vector
+    del embedding, speaker, target_vector
     torch.cuda.empty_cache()
     if not args.skip_asr:
         from transformers import AutoProcessor, AutoModelForSpeechSeq2Seq, pipeline

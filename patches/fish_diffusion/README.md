@@ -1,7 +1,7 @@
-# Fish base compatibility patch
+# Fish Diffusion compatibility patch
 
-Applies only to upstream commit `8e8f8cd849717f2db561e6c194df1a320c910e62`. `files.json` records before/after SHA-256; setup refuses unknown source changes.
+**English** · [简体中文](README_CN.md) · [Training](../../docs/training.md)
 
-The supported route imports only ContentVec, Parselmouth, WaveNet and NSF-HiFiGAN registries. Optional separation/visualization dependencies and MMEngine optimizer imports are delayed. The patch explicitly loads the local NSF checkpoint and fixes single-nonzero-F0 indexing. It does not replace the diffusion loss or denoiser. Training orchestration is in the project adapter, not the upstream CLI.
+Apply only to revision `8e8f8cd849717f2db561e6c194df1a320c910e62`. [files.json](files.json) records SHA-256 before and after patching. The installer rejects unknown edits.
 
-Upstream code license remains MIT. Consult the original asset licenses for pretrained weights, including the NSF release license delivered with the assets.
+The adapter loads ContentVec, Parselmouth, WaveNet and NSF-HiFiGAN, delays optional imports, loads the local NSF checkpoint and fixes indexing when only one F0 value is nonzero. It preserves the upstream diffusion loss and denoiser. Upstream code remains MIT. Check each asset's license, including the NSF release license.

@@ -6,7 +6,6 @@ import os
 import random
 import shutil
 import sys
-from pathlib import Path
 import numpy as np
 import yaml
 from ..common.paths import ROOT

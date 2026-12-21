@@ -3,7 +3,7 @@
 import argparse,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-import json,pickle,types,pathlib,torch
+import json,pickle,types,torch
 from torch.nn import functional as F
 from music_cover.backends.svc_contentvec import ContentVec,_ContentVecUnpickler
 from music_cover.common.paths import ROOT

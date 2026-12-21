@@ -1,20 +1,8 @@
 from __future__ import annotations
-import csv
-import gc
-import html
-import json
-import math
-import os
-import random
-import shutil
-import subprocess
-import zipfile
 from pathlib import Path
 import numpy as np
 import soundfile as sf
-from ..audio import fit_length, inspect_audio, read_at, sha256
-from .paths import ROOT
-from .io import write_json as save_json, artifact_paths
+from ..audio import fit_length, read_at
 
 RATE = 48000
 LEAF_ROLES = ("lead_vocals", "backing_vocals", "drums", "bass", "guitar", "piano",

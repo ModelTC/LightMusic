@@ -7,7 +7,6 @@ import numpy as np
 
 class OverlapAddTests(unittest.TestCase):
     def test_single_stem_axis_and_short_final_window(self):
-        import torch
         from music_cover.backends.lead_duo import estimate
 
         audio = np.linspace(-1, 1, 110, dtype='float32').reshape(-1, 2)

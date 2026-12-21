@@ -8,7 +8,7 @@ from unittest.mock import patch
 import numpy as np
 import soundfile as sf
 
-from music_cover.audio import estimate_alignment, export_mp3, fit_length, mix_tracks, read_at, sha256, shift_audio
+from music_cover.audio import estimate_alignment, export_mp3, mix_tracks, read_at, sha256, shift_audio
 from music_cover.pipeline import clean_lyrics, write_json
 from music_cover.common.delivery import build_delivery
 from music_cover.common.validation import verify_delivery

@@ -1,13 +1,12 @@
 """Pinned official SoulX SVC inference in the existing base interpreter."""
 import importlib.metadata
-import json
 import math
 import os
 from pathlib import Path
 import random
 import sys
 import time
-from ..audio import decode, sha256, inspect_audio
+from ..audio import decode, sha256
 from ..common.io import write_json
 from ..common.paths import ROOT
 from ..voice import voice_record

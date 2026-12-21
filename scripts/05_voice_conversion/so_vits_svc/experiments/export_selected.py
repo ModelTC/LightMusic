@@ -1,6 +1,5 @@
 """Export frozen winner as a NEW immutable production SVC speaker profile."""
 import json,shutil
-from pathlib import Path
 import torch
 from music_cover.common.paths import ROOT
 from music_cover.audio import sha256

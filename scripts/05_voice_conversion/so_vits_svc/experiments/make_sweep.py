@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 import numpy as np,torch,faiss
 from music_cover.common.paths import ROOT
 exp=ROOT/'runs/svc_optimization_yang_kun_20261028'

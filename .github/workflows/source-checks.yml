@@ -45,3 +45,7 @@ jobs:
         env:
           PYTHONPATH: src:tests
         run: python -m unittest -v test_lead_duo test_lead_stems test_voice_candidates test_voice_training_config
+      - name: Cover routing, delivery and batch checks
+        env:
+          PYTHONPATH: src:tests
+        run: python -m unittest -v test_vocal_routing test_routing_downstream test_batch_routing test_svc_train_only

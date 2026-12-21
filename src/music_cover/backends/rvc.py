@@ -67,7 +67,6 @@ def pitch_to_coarse(f0):
 
 class Features:
     def __init__(self):
-        import torch
         from infer import hubert
         from infer.rmvpe import RMVPE
         hubert.HUBERT_MODEL_PATH=ROOT/'models/RVC/hubert_base'

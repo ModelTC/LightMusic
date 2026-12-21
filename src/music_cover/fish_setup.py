@@ -1,15 +1,11 @@
 """Explicit Fish asset deployment and read-only preflight; never installs packages."""
 import argparse
-import hashlib
-import importlib.metadata
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
-import urllib.request
 import zipfile
 from .audio import sha256
 from .common.paths import ROOT

@@ -176,9 +176,9 @@ class Preflight(unittest.TestCase):
                 {'scope':'evaluation','path':'embedding','sha256':sha256(asset)}]}))
             torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True, get_device_name=lambda n: 'GPU'))
             a = check.parser().parse_args(['--scope','inference'])
-            with patch.object(check,'ROOT',root), patch.dict('sys.modules',{'torch':torch}), \
-                 patch.object(check,'python_for',return_value=Path(check.sys.executable)), \
-                 patch.object(check,'preflight') as dependency, patch.object(check,'check_assets',return_value={'assets':[]}) as assets:
+            with patch.object(check.voice_preflight,'ROOT',root), patch.dict('sys.modules',{'torch':torch}), \
+                 patch.object(check.voice_preflight,'python_for',return_value=Path(check.voice_preflight.sys.executable)), \
+                 patch.object(check.voice_preflight,'preflight') as dependency, patch.object(check,'check_assets',return_value={'assets':[]}) as assets:
                 result = check.check(a)
                 self.assertFalse(result['writes']); assets.assert_called_with(root, training=False)
                 dependency.assert_called_once_with(root, ['rvc','voice_metrics'], mp3=True)

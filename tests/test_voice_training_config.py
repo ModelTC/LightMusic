@@ -18,7 +18,7 @@ from music_cover.audio import sha256
 from music_cover.common.io import identity, write_json
 
 
-def fixture(root, *, mix_bed=False):
+def fixture(root, *, mix_bed=False, route=None):
     """A completed separator batch and a song run; no learned model is used."""
     def audio(file, frequency, seconds=2):
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -48,11 +48,28 @@ def fixture(root, *, mix_bed=False):
         attempt = run / "stages" / stage / f"attempt_{number:03d}"
         record = {"status": "succeeded", "fingerprint": stage, "attempt": str(attempt.relative_to(run)), "outputs": {}}
         marker = {"status": "succeeded", "stage": stage, "fingerprint": stage, "artifacts": {}}
-        if stage == '04_vocal_separation' and mix_bed:
-            roles = (*roles, 'mix_bed')
+        if stage == '04_vocal_separation':
+            if route:
+                record['params'] = {'route': route}
+                if route != 'joint':
+                    roles += ('backing',)
+                roles += ('file:stem_plan.json',)
+            if mix_bed or route:
+                roles += ('mix_bed',)
         for index, role in enumerate(roles):
             file = attempt / "artifacts" / f"{role}.wav"
-            audio(file, 440 + index * 110, seconds=5)
+            if role == 'file:stem_plan.json':
+                file = file.with_name('stem_plan.json')
+                primary = {'joint': 'total', 'backing': 'backing'}.get(route, 'lead')
+                write_json(file, {'route': route, 'converted_stem': primary})
+            elif role == 'mix_bed' and route:
+                bed = sf.read(file.with_name('instrumental.wav'))[0]
+                retained = {'lead': 'backing.wav', 'backing': 'vocals.wav'}.get(route)
+                if retained:
+                    bed += sf.read(file.with_name(retained))[0]
+                sf.write(file, bed, 44100, subtype='FLOAT')
+            else:
+                audio(file, 440 + index * 110, seconds=5)
             row = {"path": str(file.relative_to(run)), "sha256": sha256(file), "bytes": file.stat().st_size}
             record["outputs"][role] = row
             marker["artifacts"][role] = dict(row, path=str(file.relative_to(attempt)))
@@ -124,6 +141,31 @@ class TrainingConfigTests(unittest.TestCase):
                 self.edit('runs/song/stage_state.json', contradict)
                 with self.assertRaisesRegex(ValueError, 'role differs.*mix_bed'):
                     config.build_config(self.args)
+
+    def test_validation_uses_primary_voice_once_for_each_route(self):
+        for route in ('lead', 'backing', 'separate', 'joint'):
+            with self.subTest(route=route):
+                fixture(self.root, route=route)
+                checked = config.build_config(self.args)[0]['configuration_generation']['checked_stage_artifacts']
+                source = self.root / checked['vocals']['path']
+                self.assertEqual(source.name, 'backing.wav' if route == 'backing' else 'vocals.wav')
+                expected = sf.read(source.with_name('vocals.wav'))[0] + sf.read(source.with_name('instrumental.wav'))[0]
+                if route in ('lead', 'backing'):
+                    expected += sf.read(source.with_name('backing.wav'))[0]
+                bed = sf.read(self.root / checked['mix_bed']['path'])[0]
+                np.testing.assert_allclose(sf.read(source)[0] + bed, expected, atol=1e-6)
+
+    def test_backing_validation_checks_plan_and_source_hash(self):
+        fixture(self.root, route='backing')
+        self.edit('runs/song/stage_state.json', lambda s:
+                  s['stages']['04_vocal_separation']['params'].update(route='lead'))
+        with self.assertRaisesRegex(ValueError, 'route differs'):
+            config.build_config(self.args)
+        fixture(self.root, route='backing')
+        backing = self.root / 'runs/song/stages/04_vocal_separation/attempt_003/artifacts/backing.wav'
+        backing.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'changed.*backing'):
+            config.build_config(self.args)
 
     def test_plan_is_read_only(self):
         before = self.snapshot()

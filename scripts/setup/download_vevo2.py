@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Install Vevo2 assets and scoped optional packages; never change base packages."""
-import hashlib
 import json
 import os
 from pathlib import Path

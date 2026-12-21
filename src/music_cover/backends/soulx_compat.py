@@ -11,7 +11,6 @@ from pathlib import Path
 
 
 def adapt_layer(layer):
-    import torch
     from transformers.models.llama.modeling_llama import LlamaRotaryEmbedding
     config = layer.self_attn.config
     config._attn_implementation = 'eager'
@@ -42,7 +41,6 @@ def adapt_layer(layer):
 
 def configure_local_whisper(path, device):
     """Replace only SoulX's encoder binding before its SVC module is imported."""
-    import torch
     from transformers import WhisperFeatureExtractor, WhisperModel
     module = importlib.import_module('soulxsinger.models.modules.whisper_encoder')
 

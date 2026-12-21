@@ -2,11 +2,10 @@
 import json
 import sys
 import time
-from pathlib import Path
 from ..audio import sha256, inspect_audio
 from ..common.paths import ROOT
 from ..common.io import write_json
-from ..fish import MODEL_SPEC, UPSTREAM_COMMIT, validate_settings, checked_state, check_assets, check_model_config
+from ..fish import UPSTREAM_COMMIT, validate_settings, checked_state, check_assets, check_model_config
 
 
 def runtime():

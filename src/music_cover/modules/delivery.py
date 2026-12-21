@@ -17,6 +17,8 @@ def inputs(ctx):
     result = {}
     for stage in requires(ctx.request):
         result.update(ctx.all_outputs(stage, stage + '/'))
+    if 'backing_reference' in ctx.resolved.get('05_voice_conversion', {}):
+        result['05_voice_conversion/backing_reference'] = ctx.output('05_voice_conversion', 'backing_reference')
     # The source lyric bytes, not a mutable external file, are packaged.
     return result
 def params(r, c): return {**c, 'request': r}
@@ -25,6 +27,8 @@ def params(r, c): return {**c, 'request': r}
 def run(ctx, out, i, p):
     get = lambda stage: {key[len(stage) + 1:]: value for key, value in i.items() if key.startswith(stage + '/')}
     prepared, generated, separated, mixed = (get(s) for s in ['00_prepare', '03_style_generation', '04_vocal_separation', '06_mix'])
+    if '05_voice_conversion/backing_reference' in i:
+        prepared['backing_reference'] = i['05_voice_conversion/backing_reference']
     evaluation = get('10_evaluation')
     adaptation = get('02_pitch_adaptation') if str(ctx.request['transpose']) != '0' else None
     pitch_check = {'profiles': evaluation['pitch_profiles.json']} if 'pitch_profiles.json' in evaluation else None

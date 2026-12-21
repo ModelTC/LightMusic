@@ -1,6 +1,5 @@
 """Freeze validation-only selection before scoring held-out test cases."""
 import json,collections,statistics,datetime
-from pathlib import Path
 from music_cover.common.paths import ROOT
 r=ROOT/'runs/svc_optimization_yang_kun_20261028'
 if (r/'selection.json').exists():raise ValueError('Selection is already frozen')

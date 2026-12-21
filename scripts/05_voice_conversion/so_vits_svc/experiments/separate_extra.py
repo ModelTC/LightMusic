@@ -1,5 +1,4 @@
-import json,os,logging,time
-from pathlib import Path
+import json,os,logging
 import torch
 from audio_separator.separator import Separator
 from music_cover.common.paths import ROOT

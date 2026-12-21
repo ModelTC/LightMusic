@@ -1,6 +1,4 @@
 """Routing, weights, isolation and portable artifacts for the Fish backend."""
-import copy
-import json
 import tempfile
 import unittest
 from pathlib import Path

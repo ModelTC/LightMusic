@@ -1,22 +1,16 @@
 from __future__ import annotations
 import csv
-import gc
 import html
 import json
-import math
-import os
-import random
 import shutil
-import subprocess
 import zipfile
 from pathlib import Path
-import numpy as np
 import soundfile as sf
-from ..audio import fit_length, inspect_audio, read_at, sha256
+from ..audio import sha256
 from ..common.paths import ROOT
 from ..common.io import write_json as save_json, artifact_paths
 
-from ..common.review_audio import RATE, LEAF_ROLES, PITCHED_ROLES, LABELS, stereo_aligned, mix_components, write_stem
+from ..common.review_audio import RATE, LABELS
 
 def build_review_package(request, output):
     output = Path(output)
@@ -84,8 +78,15 @@ def build_review_package(request, output):
                 writer.writerow(["", spec["file"], criterion, "", "", "", "", ""])
 
     cover_name = "transposed_original.wav" if original_arrangement else "restyled.flac"
+    routing = {
+        'joint': '总人声统一换声。lead_vocals 承载全部人声，backing_vocals 为静音占位，MIDI 同样不拆分。\n',
+        'separate': '主唱和伴唱分别换声，独立核对两条声部及对应目标音色。\n',
+        'lead': '只换主唱，保留伴唱。\n',
+        'backing': '只换伴唱，保留主唱。\n',
+    }.get(stems.get('route'), '')
     report = ("专业评审数据包\n\n"
               "所有 review/audio 轨道均来自换声后的最终混音，48 kHz、立体声、32-bit float，同起点同长度。\n"
+              f"{routing}"
               "主唱/和声与各乐器是模型分离估计，可能有串音；背景人声残差可包含混响，不能据此断言有独立和声演唱。\n"
               "vocals 和 instrumental 是父轨；重建请只相加 stems.json 的 leaf_sum_roles，包含残差。\n"
               "重建误差小仅证明交付完整，不证明分离准确。残差轨不是独立乐器。\n\n"
@@ -94,7 +95,7 @@ def build_review_package(request, output):
               "MIDI 保持音频绝对秒时间，120 BPM 仅为时间刻度，不是歌曲速度；未量化。\n"
               "原始模型 MIDI（含可用的弯音）在 raw_midi，音符 CSV 在 notes，模型激活在 activations。\n"
               "final_transcription 含成品的和弦、调性、拍点、段落估计；source_transcription 仅为输入原曲对照。\n"
-              "请用 reference.wav 与最终主唱对听，判断目标音色相似度。\n\n"
+              "请在试听页核对实际换声的声部、参考音频和目标音色。\n\n"
               f"先对比 original.wav、{cover_name}、final.wav 与 reference.wav，再逐轨听音并核对 MIDI。\n"
               "lyrics_input.txt 保存本次输入歌词，用于评判漏词、错词和演唱顺序。\n"
               "excerpts 使用固定时间窗口；请结合编曲模式、原曲与成品确认段落对应关系。\n"
@@ -102,7 +103,7 @@ def build_review_package(request, output):
               "pitch_adaptation（如有）包含 02 的选调证据和移调 MIDI；此 MIDI 对应目标调谱面。\n"
               "自动检查覆盖文件完整、采样点对齐、重建与 MIDI 合法性；主观听感及转谱正确率未自动验收。\n")
     (output / "README.txt").write_text(report)
-    players = "".join(f'<h3>{html.escape(LABELS[role])}</h3><audio controls preload="none" src="audio/{role}.wav"></audio>'
+    players = "".join(f'<h3>{html.escape(stems["stems"][role].get("label", LABELS[role]))}</h3><audio controls preload="none" src="audio/{role}.wav"></audio>'
                       f'<a href="audio/{role}.wav" download>下载 WAV</a>' for role in stems["stems"])
     rows = "".join(f'<tr><td>{html.escape(role)}</td><td>{spec["notes"]}</td><td>{html.escape(spec["status"])}</td>'
                    f'<td><a href="{spec["file"]}" download>MIDI</a></td></tr>' for role, spec in midi["tracks"].items())

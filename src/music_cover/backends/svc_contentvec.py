@@ -7,7 +7,6 @@ Mapping follows transformers/models/hubert/convert_hubert_original_pytorch_check
 import pickle
 import re
 import types
-from pathlib import Path
 from ..common.paths import ROOT
 
 

@@ -5,7 +5,6 @@ import datetime as dt
 import json
 import math
 import re
-import sys
 import uuid
 from pathlib import Path
 import yaml
@@ -13,17 +12,20 @@ import yaml
 from .audio import sha256
 from .engine import Pipeline
 from .runtime import CUDA_DEFAULT_GPU, memory_budget
-from .common.io import write_json
-from .common.lyrics import clean_lyrics
+from .common.io import write_json as write_json
+from .common.lyrics import clean_lyrics as clean_lyrics
 from .common.voice_config import stage_artifacts
 from .common.paths import ROOT, RunPaths
 from .common.resources import backend_environment, environment_for, preflight as check_resources
-from .modules import load_modules, IDS, active_ids, normalize
+from .modules import load_modules, IDS, active_ids, normalize, validate_config
+from .modules.voice_conversion import BACKENDS
 from .voice import merge_voice_config
+from .vocal_routing import route_for
 
 DEFAULT_REQUEST = {'name': 'cover', 'seed': 42, 'steps': 30, 'gpu': None, 'device': 'cuda', 'memory_budget_gib': None, 'reference_start': 0.0,
-                   'reference_duration': 15.0, 'transpose': '0', 'review': True}
-REQUEST_KEYS = set(DEFAULT_REQUEST) | {'song', 'lyrics', 'reference', 'style', 'arrangement'}
+                   'reference_duration': 15.0, 'transpose': '0', 'review': True,
+                   'vocal_mode': 'both', 'both_strategy': 'joint'}
+REQUEST_KEYS = set(DEFAULT_REQUEST) | {'song', 'lyrics', 'reference', 'style', 'arrangement', 'backing_voice_profile', 'backing_reference'}
 
 
 def pitch_inputs_match(request, paths, stages):
@@ -125,18 +127,23 @@ def main():
     parser.add_argument('--plan', action='store_true', help='只打印模块依赖和环境需求，不创建运行目录')
     parser.add_argument('--list-stages', action='store_true')
     parser.add_argument('--status', action='store_true', help='读取 --run 的状态')
-    for name in ['song', 'lyrics', 'reference', 'style', 'name', 'gpu', 'transpose']:
+    for name in ['song', 'lyrics', 'reference', 'style', 'name', 'gpu']:
         parser.add_argument('--' + name)
     for name in ['seed', 'steps']:
         parser.add_argument('--' + name, type=int)
     for name in ['reference-start', 'reference-duration']:
         parser.add_argument('--' + name, type=float)
+    parser.add_argument('--transpose', help='0 保持原调，auto 自适应，或指定 -12 到 12 半音')
+    parser.add_argument('--vocal-mode', choices=['both', 'lead', 'backing'], help='主伴唱都换、仅换主唱或仅换伴唱')
+    parser.add_argument('--both-strategy', choices=['joint', 'separate'], help='总人声统一换声或分轨独立换声')
+    parser.add_argument('--backing-voice-profile', help='伴唱的独立 voice.json，使用与主唱相同的后端及模式')
+    parser.add_argument('--backing-reference', help='伴唱独立参考音频，从头截取 reference-duration 秒')
     parser.add_argument('--arrangement', choices=['generated', 'original'], help='生成新编曲或保留原编曲')
     parser.add_argument('--review', action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument('--device', choices=['cuda', 'mps'])
     parser.add_argument('--memory-budget-gib', type=float)
     parser.add_argument('--preflight', action='store_true', help='只检查选中模块的依赖')
-    parser.add_argument('--voice-backend', choices=['seed_vc', 'so_vits_svc', 'rvc', 'fish_diffusion', 'yingmusic_svc', 'soulx_singer_svc', 'vevo2'], help='Official presets: YingMusic 100 steps; SoulX/Vevo2 32 steps')
+    parser.add_argument('--voice-backend', choices=BACKENDS, help='Official presets: YingMusic 100 steps; SoulX/Vevo2 32 steps')
     parser.add_argument('--voice-mode', choices=['zero_shot', 'finetuned', 'lora'])
     parser.add_argument('--voice-reference-policy', choices=['task', 'profile'], help='LoRA only: explicitly use the exported reference when reusing an arrangement')
     parser.add_argument('--voice-profile', help='已导出的音色版本 voice.json，须与所选后端一致')
@@ -167,6 +174,7 @@ def main():
             paths = RunPaths(ROOT, run, state)
             previous = json.loads((run / 'request.json').read_text())
             request.update(previous)
+            request['vocal_mode'] = previous.get('vocal_mode', 'lead')
             request['device'] = previous.get('device', 'cuda')
             saved = read_config(run / 'config.resolved.json')
             for stage, values in saved.get('modules', {}).items(): configs[stage].update(values)
@@ -199,6 +207,10 @@ def main():
             raise ValueError('device must be cuda or mps')
         if request.get('memory_budget_gib') is not None:
             memory_budget(request['memory_budget_gib'], request['device'])
+        for name in ('backing_voice_profile', 'backing_reference'):
+            if request.get(name):
+                request[name] = paths.project_relative(request[name])
+        route = route_for(request)
         request['transpose'] = str(request['transpose'])
         if request['transpose'] != 'auto':
             value = int(request['transpose'])
@@ -213,24 +225,20 @@ def main():
         if request['device'] == 'mps' and request.get('gpu') is not None:
             raise ValueError('--gpu cannot be combined with the selected MPS device')
         modules = {m.ID: m for m in load_modules()}
-        for name, module in modules.items():
-            unknown = set(configs[name]) - set(module.DEFAULTS)
-            if unknown: raise ValueError(f'Unknown settings for {name}: {sorted(unknown)}')
-            timeout = configs[name]['timeout_seconds']
-            if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
-                raise ValueError('timeout_seconds must be positive and finite')
-            module.params(request, configs[name])
-        selected_backends = {b for name in selected for b in modules[name].backends(request, configs[name])}
+        if args.plan or args.preflight:
+            effective = {name: validate_config(module, request, configs[name]) for name, module in modules.items()}
+        backends = {name: modules[name].backends(request, configs[name]) for name in selected}
+        selected_backends = {backend for group in backends.values() for backend in group}
         if request['device'] == 'mps':
             for backend in sorted(selected_backends):
                 environment_for(backend, 'mps')
         if args.plan:
             style_stage = '03_style_generation'
             if style_stage in selected:
-                effective = modules[style_stage].params(request, configs[style_stage])
-                configs[style_stage]['memory_budget_gib'] = effective['memory_budget_gib']
-            print(json.dumps({'selected': selected, 'modules': {name: {'depends_on': modules[name].requires(request),
-                'backends': modules[name].backends(request, configs[name]), 'config': configs[name]} for name in selected},
+                configs[style_stage]['memory_budget_gib'] = effective[style_stage]['memory_budget_gib']
+            print(json.dumps({'selected': selected, 'route': route, 'transpose': request['transpose'],
+                'backing_voice_profile': request.get('backing_voice_profile'), 'backing_reference': request.get('backing_reference'), 'modules': {name: {'depends_on': modules[name].requires(request),
+                'backends': backends[name], 'config': configs[name]} for name in selected},
                 'note': 'This is a static execution plan. Cache checks happen when running.'}, ensure_ascii=False, indent=2))
             return
         if request['device'] == 'cuda' and request.get('gpu') is None:
@@ -244,13 +252,18 @@ def main():
             if '05_voice_conversion' in selected:
                 from .voice import resolve_voice
                 c = configs['05_voice_conversion']
-                resolve_voice(c['mode'], c['voice_profile'], backend=c['backend'])
+                if route != 'backing' or not request.get('backing_voice_profile'):
+                    resolve_voice(c['mode'], c['voice_profile'], backend=c['backend'])
+                if request.get('backing_voice_profile'):
+                    resolve_voice(c['mode'], request['backing_voice_profile'], backend=c['backend'])
+                if request.get('backing_reference') and not paths.resolve(request['backing_reference']).is_file():
+                    raise FileNotFoundError(request['backing_reference'])
             environment = backend_environment(ROOT, request)
             check_resources(ROOT, selected_backends, mp3='06_mix' in selected,
                             device=request['device'], environment=environment)
             if '04_vocal_separation' in selected and request.get('arrangement') == 'original':
                 pitch = modules['02_pitch_adaptation']
-                preflight_original_transposition(request, paths, selected, pitch.params(request, configs[pitch.ID]), args.force)
+                preflight_original_transposition(request, paths, selected, effective[pitch.ID], args.force)
             print('Selected module preflight OK')
             return
         required = ['song', 'lyrics', 'reference']
@@ -260,9 +273,9 @@ def main():
             required.append('style')
         for key in required:
             if not request.get(key): parser.error(f'--{key} is required (or use --config / --demo)')
-        for key in ['song', 'lyrics', 'reference']:
-            if not paths.resolve(request[key]).is_file():
-                parser.error(f'File does not exist: {request[key]}')
+        for name in ('song', 'lyrics', 'reference', 'backing_voice_profile', 'backing_reference'):
+            if request.get(name) and not paths.resolve(request[name]).is_file():
+                parser.error(f'File does not exist: {request[name]}')
         if run is None:
             name = re.sub(r'[^\w-]+', '_', request['name'])[:60]
             run = ROOT / 'runs' / (dt.datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + name + '_' + uuid.uuid4().hex[:6])

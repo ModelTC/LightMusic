@@ -13,7 +13,7 @@ import yaml
 from .audio import decode, inspect_audio, sha256
 from .common.io import write_json, identity
 from .common.paths import ROOT
-from .voice import BASE_CHECKPOINT, BASE_CONFIG
+from .voice import BASE_CHECKPOINT
 from .common.voice_paths import portable_path, training_output
 from .common.cli import nonempty
 

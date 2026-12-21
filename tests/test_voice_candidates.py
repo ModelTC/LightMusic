@@ -1,5 +1,4 @@
 """Candidate ranking, mode isolation and actual WAV/MP3 mixing contracts."""
-import copy
 import json
 import tempfile
 import unittest

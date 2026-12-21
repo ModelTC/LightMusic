@@ -1,6 +1,6 @@
 import argparse,json,traceback
 from pathlib import Path
-from core import ROOT,EXP,runtime,Converter
+from core import runtime,Converter
 import torch
 p=argparse.ArgumentParser();p.add_argument('--request',required=True);a=p.parse_args()
 req=json.loads(Path(a.request).read_text());out=Path(req['output']);out.mkdir(parents=True,exist_ok=True)

@@ -1,5 +1,4 @@
 import json, os, shutil
-from pathlib import Path
 from music_cover.common.paths import ROOT
 from music_cover.backends.svc_train import train_model
 

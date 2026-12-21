@@ -1,4 +1,4 @@
-import argparse,json,os,subprocess
+import argparse,json,subprocess
 from pathlib import Path
 from music_cover.common.paths import ROOT
 from music_cover.audio import sha256

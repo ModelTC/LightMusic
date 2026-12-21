@@ -10,10 +10,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
 import soundfile as sf
-from music_cover.audio import sha256, inspect_audio, read_at, shift_audio
+from music_cover.audio import sha256, read_at, shift_audio
 from music_cover.common.io import write_json
-from music_cover.voice_candidates import assessment, select_output, selection_fields
-from music_cover.voice_alignment import assess_alignment, onset_alignment
+from music_cover.voice_candidates import assessment, select_output
+from music_cover.voice_alignment import assess_alignment
 from music_cover.backends import voice_candidates as backend
 from music_cover.backends.voice_metrics import VoiceMetrics
 from music_cover.modules import mix, delivery
