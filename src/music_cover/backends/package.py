@@ -32,8 +32,10 @@ def build_review_package(request, output):
             shutil.copyfile(path, target / path.name)
     save_json(output / "request.json", request["run_request"])
     lyric_source = request.get("lyrics", request["run_request"].get("lyrics"))
+    lyrics_note = ""
     if lyric_source:
         shutil.copyfile(lyric_source, output / "lyrics_input.txt")
+        lyrics_note = "lyrics_input.txt 保存本次输入歌词，用于评判漏词、错词和演唱顺序。\n"
     metadata = output / "provenance"
     metadata.mkdir()
     for path in (ROOT / "configs").glob("*.lock.json"):
@@ -97,7 +99,7 @@ def build_review_package(request, output):
               "final_transcription 含成品的和弦、调性、拍点、段落估计；source_transcription 仅为输入原曲对照。\n"
               "请在试听页核对实际换声的声部、参考音频和目标音色。\n\n"
               f"先对比 original.wav、{cover_name}、final.wav 与 reference.wav，再逐轨听音并核对 MIDI。\n"
-              "lyrics_input.txt 保存本次输入歌词，用于评判漏词、错词和演唱顺序。\n"
+              f"{lyrics_note}"
               "excerpts 使用固定时间窗口；请结合编曲模式、原曲与成品确认段落对应关系。\n"
               "review_scores.csv 为模板；请在运行目录 reviews 中填写副本，多位评审可分别填写：1=很差，3=一般，5=很好；记录时间戳、置信度及意见。\n"
               "pitch_adaptation（如有）包含 02 的选调证据和移调 MIDI；此 MIDI 对应目标调谱面。\n"

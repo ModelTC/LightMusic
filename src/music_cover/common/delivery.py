@@ -72,7 +72,8 @@ def build_delivery(destination, request, stages, prepared, generated, separated,
         report += ("\n伴唱参考见 backing_reference.wav。微调模型采用指定权重的音色，"
                    "参考文件仅用于诊断，使用任务参考时可能与伴唱目标不同。\n")
     if Path(request["song"]).name == "tonight-awake.mp3":
-        report += ("\n本次演示使用 YuE2 官方发布的 AI 生成中文歌曲及其配套歌词，"
+        lyrics_note = "及其配套歌词" if 'lyrics' in prepared else ""
+        report += (f"\n本次演示使用 YuE2 官方发布的 AI 生成中文歌曲{lyrics_note}，"
                    "目标音色使用公开 LibriSpeech 语音样本；不是用户目标人物的录音。"
                    "来源与哈希见项目 data/demo_sources.json。\n")
     if adaptation:

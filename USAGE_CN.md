@@ -18,9 +18,11 @@ cp -n configs/examples/cover_original.yaml configs/local/my_cover.yaml
 
 编辑 `configs/local/my_cover.yaml`。任务中的相对路径从仓库根目录解析，启动脚本自动加载项目环境。
 
-- 两种工作流都要填写 `request.song`、`request.lyrics`、`request.reference`，使用训练式音色档案时也一样。歌词采用 UTF-8，推荐用 `[Verse]` 和 `[Chorus]` 标明段落。使用带时间戳的 LRC 时只保留带时间戳的歌词行。
+- 两种工作流都要填写 `request.song` 和 `request.reference`，使用训练式音色档案时也一样。
 - 目标人声要干净。`reference_start` 和 `reference_duration` 按秒填写，请在录音内选择 1–25 秒的窗口。00 只裁剪参考，不为它分离人声。
-- 重新编曲时填写 `request.style`，描述律动、乐器和伴唱。例如 `upbeat R&B, syncopated bass, Rhodes piano, layered chorus harmonies`。
+- **纯翻唱**（`original`）可省略 `request.lyrics` 或命令行参数 `--lyrics`，无需占位文件。若希望在评审包中查看歌词，可提供歌词文件。复用已有任务时，在 `request` 下设置 `lyrics: null` 或传入 `--lyrics ""` 可清除旧路径，请从 00 开始运行。
+- **主翻唱**（`generated`）必须填写 `request.lyrics` 和 `request.style`。曲风提示可描述律动、乐器和伴唱，例如 `upbeat R&B, syncopated bass, Rhodes piano, layered chorus harmonies`。
+- 提供歌词时请使用 UTF-8 编码，推荐用 `[Verse]` 和 `[Chorus]` 标明段落。使用带时间戳的 LRC 时，00 只保留带时间戳的歌词行。
 - 如需将 MP3 从默认的 192 kbps 提高到 320 kbps，设置 `modules.06_mix.mp3_bitrate_kbps` 为 `320`。
 
 ## 2. 预检和执行

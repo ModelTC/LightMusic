@@ -4,10 +4,11 @@
 
 ## Check a change
 
-Use the same audio, lyrics, seed, reference crop and checkpoints for comparisons. Save each run separately. Compare recordings at similar loudness.
+Keep the audio, seed, reference crop and checkpoints fixed across comparisons. If you supply lyrics, use the same file. Save each run separately. Compare recordings at similar loudness.
 
 | Test | Evidence to check |
 |---|---|
+| Lyrics | Run `original` without lyrics through delivery. Stage 00 should omit `lyrics.txt`. With lyrics and review enabled, check `review/lyrics_input.txt`. The `generated` workflow must still require lyrics. |
 | Original arrangement, fixed nonzero shift | Stage 03 is absent. The separated tracks share one shift. The mix retains the original duration. |
 | Generated arrangement, automatic shift | Inspect the decision in 02 and any truncation in 03. Compare output timing with the generated audio. |
 | Two converted voices | Check the two profile hashes, converted tracks and post-gain stems. An active backing part should be audible. |

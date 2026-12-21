@@ -19,7 +19,6 @@ def inputs(ctx):
         result.update(ctx.all_outputs(stage, stage + '/'))
     if 'backing_reference' in ctx.resolved.get('05_voice_conversion', {}):
         result['05_voice_conversion/backing_reference'] = ctx.output('05_voice_conversion', 'backing_reference')
-    # The source lyric bytes, not a mutable external file, are packaged.
     return result
 def params(r, c): return {**c, 'request': r}
 
@@ -41,7 +40,8 @@ def run(ctx, out, i, p):
                    'midi': str(get('09_stem_midi')['midi.json'].parent),
                    'source_transcription': str(get('01_source_score')['score'].parent),
                    'original': str(prepared['source']), 'final': str(mixed['final']),
-                   'lyrics': str(prepared['lyrics']), 'run_request': ctx.request,
+                   'lyrics': str(prepared['lyrics']) if 'lyrics' in prepared else None,
+                   'run_request': ctx.request,
                    'evaluation': str(evaluation['evaluation.json'])}
         if adaptation:
             request['pitch_adaptation'] = {adaptation[k].name: str(adaptation[k]) for k in

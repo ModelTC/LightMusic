@@ -2,11 +2,11 @@
 
 **English** · [简体中文](30_pure_cover_CN.md) · [Home](../README.md) · [Restyle instead](31_style_cover.md)
 
-Keep the original accompaniment and vocal timing. For one song use the modular workflow below. For a folder of songs without lyrics use [batch conversion](../README_batch.md).
+Keep the original accompaniment and vocal timing. Use the modular workflow below for one song or [batch conversion](../README_batch.md) for a folder. Both work without lyrics.
 
 ## Run a song
 
-Copy [cover_original.yaml](../configs/examples/cover_original.yaml) to `configs/local/my_cover.yaml` and supply the three inputs in [Usage](../USAGE.md). This example replaces the lead only. It keeps both the original key and the original backing vocals.
+Copy [cover_original.yaml](../configs/examples/cover_original.yaml) to `configs/local/my_cover.yaml` and set the song and target voice reference as shown in [Usage](../USAGE.md). This example replaces the lead only. It keeps both the original key and the original backing vocals.
 
 ```bash
 bash scripts/run_baseline.sh --config configs/local/my_cover.yaml \
@@ -21,7 +21,8 @@ Play `runs/lead_only/stages/06_mix/attempt_001/artifacts/final.mp3`. For an auto
 ```mermaid
 flowchart TD
   Song["Song"] --> Entry{"Entry point"}
-  Entry -->|Single song| Prep["00 Prepare song, lyrics and reference"]
+  Entry -->|Single song| Prep["00 Prepare song and voice reference"]
+  Lyrics["Optional lyrics for review"] -.-> Prep
   Prep --> Score["01 Transcribe with SheetSage2"]
   Score --> Plan["02 Select one key shift"]
   Plan --> Sep["04 Use original vocal and instrumental stems"]
@@ -47,7 +48,7 @@ Stage numbers refer to the modular launcher. The batch script uses the same rout
 
 | Step | Action and output |
 |---|---|
-| [00](../scripts/00_prepare/README.md) | Decode `source.wav`, crop `reference.wav` and clean `lyrics.txt`. The modular launcher requires lyrics even when it skips 03. |
+| [00](../scripts/00_prepare/README.md) | Decode `source.wav` and crop `reference.wav`. Stage 00 writes `lyrics.txt` only if you supply lyrics. |
 | [01](../scripts/01_source_score/README.md) | SheetSage2 writes `score.abc` and melody events on the original timeline. |
 | [02](../scripts/02_pitch_adaptation/README.md) | Keep the key, select it automatically or set a semitone shift. For `auto` or a nonzero shift, analyze the original vocals and reference. Read `applied_semitones` in `transposition.json`. |
 | [04](../scripts/04_vocal_separation/README.md) | Reuse the stems from 02 or separate with BS-RoFormer. If needed, split the vocals with LeadDuo. Apply the same shift to every track, including retained vocals. Verify `stem_plan.json`. |

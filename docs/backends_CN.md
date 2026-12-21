@@ -39,7 +39,7 @@ envs/base/bin/python scripts/setup/download_vevo2.py
 
 Seed-VC 下载器会写入 `configs/seed_svc.local.yml` 和 `configs/voice_models.lock.json`。YingMusic 复用共用模型。SoulX 使用 SVC 权重，在子进程内适配注意力层，F0 覆盖整曲，Whisper 上下文最长 30 秒。若人声稀疏，检查 `conversion.json` 记录的遗漏有声帧。Vevo2 仅运行 FM 换声，采用 24 秒重叠窗口，仅在自己的子进程加载 `third_party/vevo2_runtime` 下的可选依赖。各后端需要匹配的 Whisper 版本。
 
-将[原编曲模板](../configs/examples/cover_original.yaml)复制到 `configs/local/song.yaml` 并填写歌曲、歌词和参考音频。若要重新编曲，改用[风格模板](../configs/examples/cover.yaml)。依次执行以下命令，第一条检查依赖，第二条生成 `runs/song_ying/deliverables/final.mp3`。`--no-review` 跳过 07–09，保留评估与交付。
+将[原编曲模板](../configs/examples/cover_original.yaml)复制到 `configs/local/song.yaml` 并填写歌曲和参考音频，歌词可省略。若要重新编曲，请使用[风格模板](../configs/examples/cover.yaml)并填写歌词和曲风提示。依次执行以下命令，第一条检查依赖，第二条生成 `runs/song_ying/deliverables/final.mp3`。`--no-review` 跳过 07–09，保留评估与交付。
 
 ```bash
 bash scripts/run_baseline.sh --config configs/local/song.yaml \
