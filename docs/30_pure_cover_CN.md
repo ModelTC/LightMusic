@@ -2,11 +2,11 @@
 
 [English](30_pure_cover.md) · **简体中文** · [首页](../README_CN.md) · [改用主翻唱](31_style_cover_CN.md)
 
-保留原曲的伴奏和人声时序。单曲可使用下方模块化流程。若要处理整个文件夹且不提供歌词，请使用[批量换声](../README_batch_CN.md)。
+保留原曲的伴奏和人声时序。单曲使用下方模块化流程，整个文件夹使用[批量换声](../README_batch_CN.md)。两种入口均可直接处理没有歌词文件的歌曲。
 
 ## 跑一首歌
 
-复制 [cover_original.yaml](../configs/examples/cover_original.yaml) 至 `configs/local/my_cover.yaml`，按[使用说明](../USAGE_CN.md)填入三项素材。以下示例只换主唱，保留原调和原伴唱。
+复制 [cover_original.yaml](../configs/examples/cover_original.yaml) 至 `configs/local/my_cover.yaml`，按[使用说明](../USAGE_CN.md)填写原曲和目标音色参考音频的路径。以下示例只换主唱，保留原调和原伴唱。
 
 ```bash
 bash scripts/run_baseline.sh --config configs/local/my_cover.yaml \
@@ -21,7 +21,8 @@ bash scripts/run_baseline.sh --config configs/local/my_cover.yaml \
 ```mermaid
 flowchart TD
   Song["歌曲"] --> Entry{"选择入口"}
-  Entry -->|单曲| Prep["00 准备原曲、歌词与参考"]
+  Entry -->|单曲| Prep["00 准备原曲和目标音色参考"]
+  Lyrics["可选歌词，供评审使用"] -.-> Prep
   Prep --> Score["01 SheetSage2 原曲转谱"]
   Score --> Plan["02 为整首歌选调"]
   Plan --> Sep["04 取原曲人声与伴奏"]
@@ -47,7 +48,7 @@ flowchart TD
 
 | 节点 | 处理与输出 |
 |---|---|
-| [00](../scripts/00_prepare/README_CN.md) | 解码 `source.wav`、裁剪 `reference.wav`、清理 `lyrics.txt`。即使跳过 03，模块化入口仍需歌词。 |
+| [00](../scripts/00_prepare/README_CN.md) | 解码 `source.wav`、裁剪 `reference.wav`。仅在提供歌词时清理并写入 `lyrics.txt`。 |
 | [01](../scripts/01_source_score/README_CN.md) | SheetSage2 在原曲时间轴生成 `score.abc` 和旋律事件。 |
 | [02](../scripts/02_pitch_adaptation/README_CN.md) | 保留原调、自动选调或手动指定半音。自动或非零手动移调会分析原曲人声与参考。查看 `transposition.json` 的 `applied_semitones`。 |
 | [04](../scripts/04_vocal_separation/README_CN.md) | 复用 02 的分轨，或用 BS-RoFormer 分离。需要单独处理声部时用 LeadDuo 拆分主伴唱。所有轨道同时移调，包括保留音色的声部。核对 `stem_plan.json`。 |

@@ -127,7 +127,8 @@ def main():
     parser.add_argument('--plan', action='store_true', help='只打印模块依赖和环境需求，不创建运行目录')
     parser.add_argument('--list-stages', action='store_true')
     parser.add_argument('--status', action='store_true', help='读取 --run 的状态')
-    for name in ['song', 'lyrics', 'reference', 'style', 'name', 'gpu']:
+    parser.add_argument('--lyrics', help='UTF-8 歌词文件，保留原编曲时可省略，生成新编曲时必填')
+    for name in ['song', 'reference', 'style', 'name', 'gpu']:
         parser.add_argument('--' + name)
     for name in ['seed', 'steps']:
         parser.add_argument('--' + name, type=int)
@@ -266,11 +267,13 @@ def main():
                 preflight_original_transposition(request, paths, selected, effective[pitch.ID], args.force)
             print('Selected module preflight OK')
             return
-        required = ['song', 'lyrics', 'reference']
         if request.get('arrangement') == 'original':
+            required = ['song', 'reference']
             request.setdefault('style', 'original arrangement')
+            if not request.get('lyrics'):
+                request.pop('lyrics', None)
         else:
-            required.append('style')
+            required = ['song', 'lyrics', 'reference', 'style']
         for key in required:
             if not request.get(key): parser.error(f'--{key} is required (or use --config / --demo)')
         for name in ('song', 'lyrics', 'reference', 'backing_voice_profile', 'backing_reference'):

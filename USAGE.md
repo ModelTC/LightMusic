@@ -18,9 +18,11 @@ cp -n configs/examples/cover_original.yaml configs/local/my_cover.yaml
 
 Edit `configs/local/my_cover.yaml`. Relative paths in the task resolve from the repository root. The launcher loads the project environment.
 
-- Set `request.song`, `request.lyrics` and `request.reference` for both workflows, including runs with trained profiles. Use UTF-8 lyrics. Plain text with `[Verse]` and `[Chorus]` sections works well. In a timed LRC file only timestamped lines survive.
+- Set `request.song` and `request.reference` for both workflows, including runs with trained profiles.
 - Choose a clean target voice. `reference_start` and `reference_duration` are seconds. Use a 1–25 second window inside the recording. Stage 00 crops the reference without separating vocals.
-- For a generated arrangement, set `request.style`. Describe rhythm, instruments and backing vocals. For example, `upbeat R&B, syncopated bass, Rhodes piano, layered chorus harmonies`.
+- **Original arrangement** (`original`). Omit `request.lyrics` or `--lyrics` to run without a lyrics file. Supply one to include lyrics in the review package. To clear a saved path when resuming a run, set `lyrics: null` under `request` or pass `--lyrics ""` and start at stage 00.
+- **Generated arrangement** (`generated`). YuE2 requires `request.lyrics` and `request.style`. Describe rhythm, instruments and backing vocals in the style prompt, for example `upbeat R&B, syncopated bass, Rhodes piano, layered chorus harmonies`.
+- Use UTF-8 for any lyrics file you supply. Plain text with `[Verse]` and `[Chorus]` sections works well. In a timed LRC file, stage 00 keeps only timestamped lines.
 - To change the MP3 bitrate from 192 to 320 kbps, set `modules.06_mix.mp3_bitrate_kbps` to `320`.
 
 ## 2. Check and run

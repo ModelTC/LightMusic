@@ -39,7 +39,7 @@ envs/base/bin/python scripts/setup/download_vevo2.py
 
 The Seed-VC downloader writes `configs/seed_svc.local.yml` and `configs/voice_models.lock.json`. YingMusic reuses shared model assets. SoulX uses the SVC checkpoint with a process-local attention adapter, a full-song F0 grid and at most 30 seconds of Whisper context. Check its omitted voiced frames in `conversion.json` for sparse vocals. Vevo2 runs FM-only conversion in overlapping 24-second windows and loads optional packages from `third_party/vevo2_runtime` only in its worker. Each backend needs its own Whisper variant.
 
-Copy [the original-arrangement example](../configs/examples/cover_original.yaml) to `configs/local/song.yaml` and fill in your song, lyrics and reference. For a new arrangement start from [the style example](../configs/examples/cover.yaml) instead. Run these commands in order. The first checks dependencies. The second produces `runs/song_ying/deliverables/final.mp3`. `--no-review` skips 07–09 and keeps evaluation and delivery.
+Copy [the original-arrangement example](../configs/examples/cover_original.yaml) to `configs/local/song.yaml` and fill in your song and reference. Lyrics are optional. For a new arrangement, use [the style example](../configs/examples/cover.yaml) and supply lyrics and a style prompt. Run these commands in order. The first checks dependencies. The second produces `runs/song_ying/deliverables/final.mp3`. `--no-review` skips 07–09 and keeps evaluation and delivery.
 
 ```bash
 bash scripts/run_baseline.sh --config configs/local/song.yaml \

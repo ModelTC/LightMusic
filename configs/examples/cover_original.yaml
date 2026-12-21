@@ -3,7 +3,7 @@
 request:
   name: my_original_cover_v001
   song: data/raw/songs/my_song.mp3
-  lyrics: data/raw/lyrics/my_song.txt
+  # lyrics: data/raw/lyrics/my_song.txt  # Optional for the original arrangement
   reference: data/raw/references/my_voice/reference.wav
   reference_start: 0
   reference_duration: 20

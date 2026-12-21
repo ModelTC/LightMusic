@@ -48,4 +48,4 @@ jobs:
       - name: Cover routing, delivery and batch checks
         env:
           PYTHONPATH: src:tests
-        run: python -m unittest -v test_vocal_routing test_routing_downstream test_batch_routing test_svc_train_only
+        run: python -m unittest -v test_vocal_routing test_routing_downstream test_batch_routing test_svc_train_only test_optional_lyrics

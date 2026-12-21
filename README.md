@@ -12,11 +12,11 @@ LightMusic converts singing voices, with or without a new arrangement. Choose a 
 
 ## First song
 
-Follow [setup and model downloads](docs/setup.md) for your platform. Run the commands below from a **configured checkout**. The original-arrangement example uses Seed-VC V1 in zero-shot mode. Supply a song, UTF-8 lyrics and a clean recording of the target voice with at least ten audible seconds.
+Follow [setup and model downloads](docs/setup.md) for your platform. Run the commands below from a **configured checkout**. The original-arrangement example uses Seed-VC V1 in zero-shot mode. Supply a song and a clean recording with at least ten seconds of the target voice. Lyrics are optional for this workflow.
 
 ```bash
 bash scripts/run_baseline.sh --arrangement original \
-  --song data/raw/songs/my_song.mp3 --lyrics data/raw/lyrics/my_song.txt \
+  --song data/raw/songs/my_song.mp3 \
   --reference data/raw/references/my_voice/reference.wav --reference-duration 10 \
   --transpose 0 --until 06_mix --run runs/first_cover
 ```

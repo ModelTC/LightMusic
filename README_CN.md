@@ -12,11 +12,11 @@ LightMusic 支持保留原编曲换声，也可以先重新编曲再换声。先
 
 ## 第一首歌
 
-按[部署与模型下载指南](docs/setup_CN.md)准备环境，以下命令均在**已部署的仓库根目录**执行。示例保留原编曲，使用 Seed-VC V1 零样本换声。请准备原曲、UTF-8 歌词和一段至少含 10 秒清晰人声的目标音色录音。
+按[部署与模型下载指南](docs/setup_CN.md)准备环境，以下命令均在**已部署的仓库根目录**执行。示例保留原编曲，使用 Seed-VC V1 零样本换声。请准备原曲和一段至少含 10 秒清晰人声的目标音色录音。纯翻唱可省略歌词。
 
 ```bash
 bash scripts/run_baseline.sh --arrangement original \
-  --song data/raw/songs/my_song.mp3 --lyrics data/raw/lyrics/my_song.txt \
+  --song data/raw/songs/my_song.mp3 \
   --reference data/raw/references/my_voice/reference.wav --reference-duration 10 \
   --transpose 0 --until 06_mix --run runs/first_cover
 ```
