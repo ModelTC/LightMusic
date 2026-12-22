@@ -19,8 +19,10 @@ MODEL_PATHS = ('rvc_model', 'svc_model', 'rvc_config', 'svc_config')
 
 
 def voice_arguments(parser):
-    parser.add_argument('--backend', choices=['rvc', 'svc', 'so-vits-svc', 'sovits', 'both'])
+    parser.add_argument('--backend', choices=['rvc', 'svc', 'so-vits-svc', 'sovits', 'yingmusic_svc', 'both'])
     parser.add_argument('--model_path', '--model-path', type=Path, help='单模型的推理权重')
+    parser.add_argument('--yingmusic-reference', type=Path, help='YingMusic 音色参考，44.1 kHz 单声道，1 到 25 秒')
+    parser.add_argument('--yingmusic-adapter', type=Path, help='YingMusic 独立 LoRA adapter.pt，与 --model-path 互斥')
     for name in MODEL_PATHS:
         parser.add_argument('--' + name, type=Path)
     parser.add_argument('--index_path', type=Path, help='RVC 的 FAISS 索引')
@@ -79,6 +81,9 @@ def companion(model, override, names):
 
 
 def config(kind, args, defaults):
+    if kind == 'yingmusic_svc':
+        from batch_lm.yingmusic import voice_config
+        return voice_config(args, ROOT)
     entry = defaults[kind]
     model = resolve(args.model_path or getattr(args, kind+'_model') or ROOT/entry['model'])
     cfg = companion(model, getattr(args, kind+'_config'), ['model_config.json','config.json'])
@@ -111,6 +116,14 @@ def has_backing_override(args):
 
 def workflow(args, opts, mode):
     from music_cover.vocal_routing import resolve_route
+    if mode == 'yingmusic_svc':
+        if args.yingmusic_adapter and args.model_path:
+            raise ValueError('--yingmusic-adapter 和 --model-path 互斥')
+        if any((args.rvc_model, args.rvc_config, args.svc_model, args.svc_config,
+                args.no_index, args.index_path, args.speaker, args.backing_config)):
+            raise ValueError('YingMusic 不支持 RVC 或 so-vits-svc 配置')
+    elif args.yingmusic_reference or args.yingmusic_adapter:
+        raise ValueError('YingMusic 参数需要 --backend yingmusic_svc')
     vocal_mode = args.vocal_mode or opts.get('vocal_mode', 'both')
     strategy = args.both_strategy or opts.get('both_strategy', 'joint')
     if args.solo:
@@ -129,7 +142,7 @@ def workflow(args, opts, mode):
         raise ValueError('--backing-speaker 只适用于 so-vits-svc')
     if route == 'backing' and args.backing_model and any((
             args.model_path, args.rvc_model, args.svc_model, args.rvc_config,
-            args.svc_config, args.speaker, args.index_path)):
+            args.svc_config, args.speaker, args.index_path, args.yingmusic_adapter)):
         raise ValueError('仅换伴唱时，请只指定一组模型参数')
     value = args.transpose if args.transpose is not None else str(opts.get('transpose', '0'))
     if value == 'auto':
@@ -156,7 +169,7 @@ def voice_config(kind, args, defaults, route):
     alt = argparse.Namespace(**vars(args))
     if args.backing_model:
         alt.model_path = args.backing_model
-        alt.index_path = alt.speaker = None
+        alt.index_path = alt.speaker = alt.yingmusic_adapter = None
         setattr(alt, kind + '_config', None)
     if args.backing_config:
         setattr(alt, kind + '_config', args.backing_config)
@@ -249,7 +262,7 @@ def main():
         raise ValueError('RVC 模型参数需要 --backend rvc 或 both')
     if mode == 'both' and a.model_path:
         raise ValueError('双模型请分别指定 --rvc_model 和 --svc_model')
-    if mode not in ('both','rvc','svc'):
+    if mode not in ('both','rvc','svc','yingmusic_svc'):
         raise ValueError('无效的 backend')
     route, pitch = workflow(a, opts, mode)
     if pitch['requested'] != '0' and a.stage != 'separate':

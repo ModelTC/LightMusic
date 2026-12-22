@@ -64,7 +64,8 @@ bash scripts/run_baseline.sh --config configs/local/my_cover.yaml --until 06_mix
 | 后端 | 模式 | 音色来源 |
 |---|---|---|
 | `seed_vc`（V1） | `zero_shot`、`finetuned`、`lora` | 参考音频，训练式模式另需档案 |
-| `yingmusic_svc`、`soulx_singer_svc`、`vevo2`（FM-only） | `zero_shot` | 参考音频 |
+| [`yingmusic_svc`](docs/yingmusic_lora_CN.md) | `zero_shot`、`lora` | 参考音频。CUDA 上的 LoRA 模式另用 `--voice-profile` 指定 `adapter.pt` 或 `model.pt` |
+| `soulx_singer_svc`、`vevo2`（FM-only） | `zero_shot` | 参考音频 |
 | `rvc`、`so_vits_svc`、`fish_diffusion` | `finetuned` | 导出的歌手音色档案 |
 
 ```bash
@@ -73,7 +74,7 @@ bash scripts/run_baseline.sh --config configs/local/my_cover.yaml \
   --voice-mode finetuned --voice-candidates 1 --voice-profile models/voices/lead/voice.json
 ```
 
-上面的 CUDA 示例需要与后端匹配的[导出档案](docs/training_CN.md)。so-vits-svc 只允许一个候选。LoRA 默认要求任务参考与档案参考一致，若希望直接使用档案参考，请明确指定 `--voice-reference-policy profile`。`--steps` 适用于 Seed-VC，其他零样本后端使用固定预设。
+上面的 CUDA 示例需要与后端匹配的[导出档案](docs/training_CN.md)。so-vits-svc 只允许一个候选。Seed-VC LoRA 默认要求任务参考与档案参考一致，若希望直接使用档案参考，请明确指定 `--voice-reference-policy profile`。`--steps` 适用于 Seed-VC，其他零样本后端使用固定预设。
 
 ## 5. 试听、续跑与对比
 

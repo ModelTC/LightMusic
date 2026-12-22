@@ -9,7 +9,7 @@
 | Generate a new arrangement before conversion | [Restyled cover · diagram and stages](31_style_cover.md) |
 | Convert a folder of songs | [Batch conversion](../README_batch.md) |
 | Configure CUDA or Apple Silicon | [Setup and weights](setup.md) |
-| Choose or build a voice | [Backends](backends.md) · [Training and export](training.md) |
+| Choose or build a voice | [Backends](backends.md) · [Training and export](training.md) · [YingMusic LoRA](yingmusic_lora.md) |
 | Inspect pitch, resume a job or verify a mix | [Operations](operations.md) |
 
 Each stage has a short guide beside its launcher in [scripts](../scripts/). For audio, run through [06 · mix](../scripts/06_mix/README.md). For a verified package, continue through [11 · delivery](../scripts/11_delivery/README.md).

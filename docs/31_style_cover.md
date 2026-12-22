@@ -52,6 +52,9 @@ flowchart TD
   Route -->|Other routes| Duo["04 Split with LeadDuo"]
   Duo -->|lead or backing| Single["05 Convert one part and retain the other"]
   Duo -->|both + separate| Dual["05 Convert each part independently"]
+  LoRA["YingMusic LoRA weights and reference"] -.-> Joint
+  LoRA -.-> Single
+  LoRA -.-> Dual
   Joint --> Mix["06 Align and mix with new accompaniment"]
   Single --> Mix
   Dual --> Mix
@@ -73,7 +76,7 @@ flowchart TD
 | [02](../scripts/02_pitch_adaptation/README.md) | Use the selected key for `score_transposed.abc`. Check `transposition.json`. If `auto` lacks reliable singing evidence, `applied_semitones` can stay at 0 despite a nonzero recommendation. |
 | [03](../scripts/03_style_generation/README.md) | YuE2 renders `generated/audio.flac`. Check lyrics, section order and backing harmonies here. If backing is missing, try a different style prompt or seed. |
 | [04](../scripts/04_vocal_separation/README.md) | BS-RoFormer separates the new accompaniment and total vocals. LeadDuo splits the latter for independent routes. The new key is already in the arrangement. |
-| [05](../scripts/05_voice_conversion/README.md) | Convert the selected parts without another shift. For separate voices, compare `converted.wav` with `secondary/converted.wav` and check both `conversion.json` files. |
+| [05](../scripts/05_voice_conversion/README.md) | Optional [YingMusic LoRA](yingmusic_lora.md) uses the task reference and exported weights. Convert the selected parts without another shift. For separate voices, compare `converted.wav` with `secondary/converted.wav` and check both `conversion.json` files. |
 | [06](../scripts/06_mix/README.md) | Match timing and gain, mix and limit peaks. Check `final.wav`, `final.mp3` and `mix.json`. Stop at `--until 06_mix` for listening. |
 | [07](../scripts/07_stem_separation/README.md) | Prepare aligned review stems and `stems.json`. Joint conversion has no isolated backing performance. |
 | [08](../scripts/08_final_score/README.md) | Transcribe the final mix into a score and `chords.mid`. |

@@ -50,10 +50,11 @@ bash scripts/run_baseline.sh --config configs/local/song.yaml --run runs/song_yi
 
 ## 用训练好的音色换声
 
-使用 CUDA 环境、完整的[导出音色包](training_CN.md)及配套资产。`--voice-profile` 指向 `voice.json`。任务仍需参考音频。RVC、so-vits-svc 和 Fish 的演唱音色来自模型包，任务参考用于音区分析和候选评估。
+使用 CUDA 环境、完整的[导出音色包](training_CN.md)及配套资产。YingMusic LoRA 的 `--voice-profile` 指向导出的权重文件，其他后端指向 `voice.json`。任务仍需参考音频。RVC、so-vits-svc 和 Fish 的演唱音色来自模型包，任务参考用于音区分析和候选评估。
 
 | 后端 | `--voice-mode` | 设置要点 |
 |---|---|---|
+| `yingmusic_svc` | `lora` | 在锁定基座上加载[`adapter.pt` 或合并后的 `model.pt`](yingmusic_lora_CN.md)，使用任务参考进行一次 100 步推理。 |
 | `rvc` | `finetuned` | [RVC v2](../configs/rvc_assets.lock.json) 以 48 kHz 合成，使用 RMVPE。保留配套索引及清单。`rvc.index_rate` 默认 0.5，`rvc.protect` 默认 0.33。 |
 | `so_vits_svc` | `finetuned` | [so-vits-svc 4.1](../configs/so_vits_svc_assets.lock.json) 使用 ContentVec 和 RMVPE，限一个候选。`svc.noise_scale` 默认 0.4。 |
 | `fish_diffusion` | `finetuned` | [Fish Diffusion](../configs/fish_diffusion_assets.lock.json) 使用 ContentVec、Parselmouth 和 NSF-HiFiGAN。预设为 `fish.noise_predictor: plms` 和 `fish.sampler_interval: 10`。 |
@@ -92,5 +93,5 @@ bash scripts/run_baseline.sh --run runs/song_compare --from 05 \
 ## 查看结果
 
 - 通过 `stage_state.json` 找到成功的运行记录。05 输出 `converted.wav` 和 `conversion.json`。独立双轨换声还要检查 `secondary/`。两轨同时转换时，静音伴唱记为 `silent_backing`。仅换伴唱模式要求有可听的伴唱。
-- 对已训练音色检查 `candidates.json`。比较随机种子时，候选数与种子数需一致且不能重复，如 RVC 使用 `--voice-candidates 3 --voice-candidate-seeds 42 43 44`。符合条件的候选中，ECAPA 得分最高的成为 `recommended_id`。若无候选达标，`selected_id` 仍可能指向供试听的音频，状态为 `review_required`。
+- YingMusic LoRA 在 `conversion.json` 中核对步数和权重摘要，其他训练音色检查 `candidates.json`。比较随机种子时，候选数与种子数需一致且不能重复，如 RVC 使用 `--voice-candidates 3 --voice-candidate-seeds 42 43 44`。符合条件的候选中，ECAPA 得分最高的成为 `recommended_id`。若无候选达标，`selected_id` 仍可能指向供试听的音频，状态为 `review_required`。
 - 在相同窗口、移调策略和种子下对比干声。报告 F0 误差时一并报告有声帧覆盖率。ECAPA 相似度无法证明音色身份或自然度。试听时留意辅音、长音和伴唱串音。06 会分别调整各输出的增益，严格控音量对照需统一各轨增益和总增益。

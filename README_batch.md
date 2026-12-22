@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README_batch_CN.md) · [Home](README.md) · [Workflow diagram](docs/30_pure_cover.md)
 
-Run on a [configured Linux / CUDA host](docs/setup.md) with RVC or so-vits-svc weights. The batch script keeps the arrangement and skips lyrics, score transcription and generation. It writes 48 kHz stereo MP3 files at 320 kbps.
+Run on a [configured Linux / CUDA host](docs/setup.md) with RVC, so-vits-svc or YingMusic-SVC. The batch script keeps the arrangement and skips lyrics, score transcription and generation. It writes 48 kHz stereo MP3 files at 320 kbps.
 
 ## Try one directory
 
@@ -22,9 +22,26 @@ The script scans subdirectories and keeps their structure. It accepts MP3, WAV, 
 |---|---|
 | `--backend rvc` | RVC v2 48 kHz checkpoint, matching JSON and `added.index` or a same-stem `.index`. Use `--rvc_config` and `--index_path` to specify files, or `--no_index` to disable retrieval. |
 | `--backend svc` | so-vits-svc 4.1 checkpoint and matching JSON. Use `--svc_config` to select it. For multiple speakers set `--speaker`. |
-| `--backend both` | Supply `--rvc_model` and `--svc_model` instead of `--model_path`. Separation runs once. Results go to `01_RVC/` and `02_so-vits-svc/`. |
+| `--backend yingmusic_svc` | Install the official assets and provide a 1–25 second, 44.1 kHz mono voice sample with `--yingmusic-reference`. |
+| `--backend both` | Supply `--rvc_model` and `--svc_model`. Separation runs once. Results go to `01_RVC/` and `02_so-vits-svc/`. |
 
-The script looks for `model_config.json` or `config.json` beside the checkpoint. If it is in `checkpoints/` or `weights/`, the parent directory is searched too. The same lookup applies to the RVC index.
+For RVC and so-vits-svc, the script looks for `model_config.json` or `config.json` beside the checkpoint. If it is in `checkpoints/` or `weights/`, the parent directory is searched too. The same lookup applies to the RVC index.
+
+## YingMusic-SVC LoRA and zero-shot
+
+This example applies a [trained LoRA adapter](docs/yingmusic_lora.md) to the combined vocals in the original key. It saves the mixed MP3s and the converted dry WAVs separately.
+
+```bash
+python3 batch_voice_convert.py --input-dir data/batch/originals \
+  --output-dir outputs/voice_conversion/ying --audit_dir runs/yingmusic/dry \
+  --backend yingmusic_svc --yingmusic-reference data/raw/references/lead/voice.wav \
+  --yingmusic-adapter runs/yingmusic/lora/exports/step_002000/adapter.pt \
+  --vocal-mode both --both-strategy joint --transpose 0 --gpu 0
+```
+
+For the merged export, replace the adapter option with `--model-path runs/yingmusic/lora/exports/step_002000/model.pt`. The two flags are mutually exclusive. For zero-shot, omit both flags. Keep the same `--yingmusic-reference` and use separate output and audit directories for each comparison. `--range-reference` only controls automatic transposition.
+
+With `--both-strategy separate`, you can assign a second merged LoRA export via `--backing-model`. Both parts share the voice sample. The per-song `.lm/` report records reference and weight hashes, the training step and any tail padding or trimming up to 1,024 samples.
 
 ## Two voices and automatic key
 
@@ -56,7 +73,7 @@ To split a fixed file list across GPUs, use `--gpu 0 --shard 1/2` and `--gpu 1 -
 
 ## Optional SSH client
 
-Use Python 3.9+, SSH and rsync on macOS or Linux. The GPU host also needs rsync. Input and output directories are local. The repository, job directory, model and reference paths are on the server.
+Use Python 3.9+, SSH and rsync on macOS or Linux. The GPU host also needs rsync. Input and output directories are local. The client forwards YingMusic reference and weight options. Use server paths for the repository, job directory, model, voice sample and LoRA export. To keep dry WAVs, run `batch_voice_convert.py` with `--audit_dir` directly on the server.
 
 ```bash
 python3 batch_remote.py --host user@gpu-host --port 22 --repo /srv/LightMusic \

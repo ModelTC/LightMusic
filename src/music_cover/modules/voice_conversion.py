@@ -9,25 +9,29 @@ from ..voice import resolve_voice
 from .. import fish, rvc, svc, soulx, vevo2, yingmusic
 
 # Only these reference-based models have fixed inference presets.
-ZERO_SHOT = {
+FIXED_PRESETS = {
     'yingmusic_svc': ('convert_yingmusic', yingmusic.OFFICIAL_STEPS, 44100),
     'soulx_singer_svc': ('convert_soulx', soulx.OFFICIAL_STEPS, soulx.SAMPLE_RATE),
     'vevo2': ('convert_vevo2', vevo2.OFFICIAL_STEPS, vevo2.SAMPLE_RATE),
 }
 TRAINED = {'fish_diffusion': ('fish', fish), 'rvc': ('rvc', rvc), 'so_vits_svc': ('svc', svc)}
-BACKENDS = ('seed_vc', *TRAINED, *ZERO_SHOT)
+BACKENDS = ('seed_vc', *TRAINED, *FIXED_PRESETS)
 
 ID = '05_voice_conversion'
-CONTRACT_VERSION = 9
+CONTRACT_VERSION = 10
 DEFAULTS = {'timeout_seconds': 10800, 'backend': 'seed_vc', 'mode': 'zero_shot', 'voice_profile': None, 'reference_policy': 'task', 'candidate_count': 3, 'candidate_seeds': None, 'svc': {}, 'rvc': {}, 'fish': {}}
-CODE = ['vocal_routing.py', 'vevo2.py', 'backends/vevo2.py', 'backends/vevo2_compat.py', 'soulx.py', 'backends/soulx_singer_svc.py', 'backends/soulx_compat.py', 'yingmusic.py', 'backends/yingmusic_svc.py', 'audio.py', 'voice.py', 'lora.py', 'voice_weights.py', 'voice_candidates.py', 'common/voice_profiles.py', 'common/voice_paths.py', 'backends/seed_vc.py', 'backends/cli.py', 'backends/seed_vc_runtime.py', 'backends/voice_candidates.py', 'backends/voice_metrics.py', 'voice_alignment.py', 'pitch_selection.py', 'pitch_validation.py', 'svc.py', 'backends/so_vits_svc.py', 'backends/svc_contentvec.py', 'rvc.py', 'backends/rvc.py', 'fish.py', 'backends/fish_diffusion.py']
+CODE = ['vocal_routing.py', 'vevo2.py', 'backends/vevo2.py', 'backends/vevo2_compat.py', 'soulx.py', 'backends/soulx_singer_svc.py', 'backends/soulx_compat.py', 'yingmusic.py', 'backends/yingmusic_svc.py', 'yingmusic_training/weights.py', 'audio.py', 'voice.py', 'lora.py', 'voice_weights.py', 'voice_candidates.py', 'common/voice_profiles.py', 'common/voice_paths.py', 'backends/seed_vc.py', 'backends/cli.py', 'backends/seed_vc_runtime.py', 'backends/voice_candidates.py', 'backends/voice_metrics.py', 'voice_alignment.py', 'pitch_selection.py', 'pitch_validation.py', 'svc.py', 'backends/so_vits_svc.py', 'backends/svc_contentvec.py', 'rvc.py', 'backends/rvc.py', 'fish.py', 'backends/fish_diffusion.py']
 TIMELINE = {'backing_reference': 'reference_excerpt', '*': '{arrangement}_before_alignment'}
+
+
+def _uses_candidates(c):
+    return c.get('mode') in {'finetuned', 'lora'} and c.get('backend', 'seed_vc') not in FIXED_PRESETS
 
 
 def backends(r, c):
     if r.get('device') == 'mps' and c.get('mode', 'zero_shot') != 'zero_shot':
         raise ValueError('Mac voice conversion supports zero_shot mode')
-    return [c.get('backend', 'seed_vc')] + (['voice_metrics'] if c.get('mode') in {'finetuned', 'lora'} else [])
+    return [c.get('backend', 'seed_vc')] + (['voice_metrics'] if _uses_candidates(c) else [])
 
 def requires(r): return ['00_prepare', '04_vocal_separation']
 def _voice_inputs(ctx, c, role):
@@ -40,7 +44,7 @@ def _voice_inputs(ctx, c, role):
         ref = ctx.root / r['backing_reference']
     result = {'vocals': ctx.output('04_vocal_separation', 'backing' if secondary else 'vocals'),
               'reference': ref, 'checkpoint': voice['checkpoint'], 'model_config': voice['config']}
-    if c['mode'] == 'lora':
+    if c['backend'] == 'seed_vc' and c['mode'] == 'lora':
         from ..lora import check_reference
         if c['reference_policy'] == 'profile':
             result['task_reference'] = result['reference']
@@ -71,8 +75,10 @@ def params(r, c):
     backend = c['backend']
     if backend not in BACKENDS:
         raise ValueError(f'Unsupported voice backend: {backend}')
-    if backend in ZERO_SHOT and c['mode'] != 'zero_shot':
-        raise ValueError(f'{backend} requires zero_shot mode')
+    if backend in FIXED_PRESETS:
+        modes = {'zero_shot', 'lora'} if backend == 'yingmusic_svc' else {'zero_shot'}
+        if c['mode'] not in modes:
+            raise ValueError(f'Unsupported {backend} mode: {c["mode"]}')
     for name, (key, model) in TRAINED.items():
         if backend == name:
             if c['mode'] != 'finetuned':
@@ -83,8 +89,8 @@ def params(r, c):
         elif c[key]:
             raise ValueError(f'{key} settings require the {name} backend')
     if c['reference_policy'] not in {'task', 'profile'}: raise ValueError('Invalid reference_policy')
-    if c['reference_policy'] == 'profile' and c['mode'] != 'lora': raise ValueError('profile reference policy requires LoRA')
-    if c['mode'] == 'lora' and c['backend'] != 'seed_vc': raise ValueError('LoRA requires seed_vc')
+    if c['reference_policy'] == 'profile' and (backend != 'seed_vc' or c['mode'] != 'lora'):
+        raise ValueError('profile reference policy requires Seed-VC LoRA')
     if c['mode'] not in {'zero_shot', 'finetuned', 'lora'}: raise ValueError('Invalid voice mode')
     route = route_for(r)
     if r.get('backing_voice_profile') and c['mode'] == 'zero_shot':
@@ -95,26 +101,30 @@ def params(r, c):
         c['voice_profile'] = str(r['backing_voice_profile'])
     if c['mode'] in {'finetuned', 'lora'} and not c['voice_profile']: raise ValueError('finetuned/lora requires voice_profile')
     if c['mode'] == 'zero_shot':
-        c.update(voice_profile=None, candidate_count=1, candidate_seeds=[r['seed']])
+        c['voice_profile'] = None
+    if not _uses_candidates(c):
+        c.update(candidate_count=1, candidate_seeds=[r['seed']])
     else:
         c['candidate_seeds'] = candidate_seeds(r['seed'], c['candidate_count'], c['candidate_seeds'])
     steps = r['steps'] if backend == 'seed_vc' else None
-    if backend in ZERO_SHOT:
-        steps = ZERO_SHOT[backend][1]
+    if backend in FIXED_PRESETS:
+        steps = FIXED_PRESETS[backend][1]
     return {**c, 'route': route, 'crop_backing': bool(r.get('backing_reference')),
             'reference_duration': r.get('reference_duration', 15), 'steps': steps, 'seed': r['seed'], 'semitones': 0, 'auto_f0': False}
 
 
 def _convert(ctx, out, i, p):
-    operation, _, rate = ZERO_SHOT.get(p['backend'], ('convert', None, 44100))
+    operation, _, rate = FIXED_PRESETS.get(p['backend'], ('convert', None, 44100))
     decode(i['vocals'], out / 'source_mono.wav', rate=rate, channels=1)
-    if p['mode'] in {'finetuned', 'lora'}:
+    if _uses_candidates(p):
         request = {**p, 'source': str(out / 'source_mono.wav'), 'reference': str(i['reference']), 'voice_profile': str(i['profile'])}
         if 'task_reference' in i: request['task_reference_sha256'] = sha256(i['task_reference'])
         write_json(out / 'candidate_request.json', request)
         ctx.execute('seed-vc', 'convert_candidates', out, '--request', out / 'candidate_request.json')
         return {'converted': out / 'converted.wav', 'conversion': out / 'conversion.json', 'candidate_report': out / 'candidates.json'}
-    ctx.execute('base', operation, out, '--input', out / 'source_mono.wav', '--reference', i['reference'], '--steps', p['steps'], '--seed', p['seed'], '--voice-mode', p['mode'])
+    profile = ['--voice-profile', i['profile']] if 'profile' in i else []
+    ctx.execute('base', operation, out, '--input', out / 'source_mono.wav', '--reference', i['reference'],
+                '--steps', p['steps'], '--seed', p['seed'], '--voice-mode', p['mode'], *profile)
     return {'converted': out / 'converted.wav', 'conversion': out / 'conversion.json'}
 
 

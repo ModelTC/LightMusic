@@ -2,6 +2,8 @@
 
 **English** · [简体中文](training_CN.md) · [Guides](README.md) · [Choose a backend](backends.md)
 
+**For [YingMusic-SVC LoRA](yingmusic_lora.md)**, start with clean clips and use its feature extractor, trainer and export instructions. The workflows below use `voice.json` bundles.
+
 Training runs separately from the song pipeline. If you already have a `voice.json` bundle or only a short reference, go straight to [conversion](backends.md). The training scripts below use the [CUDA environment](setup.md). Run the commands from the project root in Bash.
 
 | Goal | Training folder under `scripts/05_voice_conversion/` | Export under `models/voices/<voice_id>/` |
@@ -77,7 +79,7 @@ Inspect `manifest.json` and listen to each `<id>/lead.wav`. The split uses whole
 
 Exclude duets, clipping, heavy reverb and audible accompaniment. To resume the same separation batch add `--resume`. For a different selection use a new output directory. Training audio comes from the target singer's recordings. Stage-04 vocals provide the performance for the evaluation windows.
 
-**RVC, so-vits-svc, Fish and LoRA** can share a prepared dataset. Skip this block if you already have the matching split manifest and WAVs. For **full Seed-VC**, skip ahead to section 3 and use the recordings directly.
+**RVC, so-vits-svc, Fish and Seed-VC LoRA** can share a prepared dataset. Skip this block if you already have the matching split manifest and WAVs. For **full Seed-VC**, skip ahead to section 3 and use the recordings directly.
 
 ```bash
 bash scripts/voice_data/create_config/run.sh \
@@ -175,7 +177,7 @@ Check the training state in `$run/state.json` for the active attempts and inspec
 
 To continue training, rerun just the training step with `--resume --max-steps 8000`, where 8,000 is the new **total** step count. Retain the original code, training identity, data and optimizer checkpoint. Revalidate after continuing. Export into a new version directory to protect previous releases.
 
-### Import an existing LoRA run
+### Import an existing Seed-VC LoRA run
 
 Run `00_prepare`, then use `01_train` with `--import-run <directory>` in place of normal training. The source must include `adapter.pth`, `training.json`, `training_audit.json` and `inputs.json` bound to the same base, data and reference. Check for `training_performed: false`, then validate and export. Import and `--resume` are mutually exclusive. The exported adapter lacks the optimizer state needed to resume.
 

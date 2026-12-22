@@ -1,4 +1,4 @@
-"""Pinned, local-only YingMusic-SVC assets and zero-shot input contracts."""
+"""Pinned, local-only YingMusic-SVC assets and inference inputs."""
 import json
 from pathlib import Path
 from .audio import sha256, inspect_audio
@@ -27,26 +27,36 @@ def check_assets(root=ROOT):
 
 
 def resolve_voice(mode, profile, root=ROOT):
-    if mode != 'zero_shot' or profile:
-        raise ValueError('yingmusic_svc supports zero_shot without a voice_profile')
-    result = {'backend': 'yingmusic_svc', 'mode': 'zero_shot',
-              'checkpoint': Path(root) / CHECKPOINT, 'config': Path(root) / CONFIG}
-    for key in ('checkpoint', 'config'):
-        if not result[key].is_file():
-            raise FileNotFoundError(result[key])
-    return result
+    if mode not in {'zero_shot', 'lora'} or bool(profile) != (mode == 'lora'):
+        raise ValueError('YingMusic-SVC expects zero_shot without a profile or lora with adapter.pt or model.pt')
+    root = Path(root)
+    files = {'checkpoint': root / CHECKPOINT, 'config': root / CONFIG}
+    if profile:
+        files['profile'] = (root / Path(profile).expanduser()).resolve()
+    for path in files.values():
+        if not path.is_file():
+            raise FileNotFoundError(path)
+    return {'backend': 'yingmusic_svc', 'mode': mode, **files}
+
+
+def _audio_info(path, role):
+    info = inspect_audio(path)
+    if info['sample_rate'] != 44100 or info['channels'] != 1:
+        raise ValueError(f'YingMusic-SVC {role} must be 44.1 kHz mono')
+    if info['duration_s'] < 1 or info['rms'] < 1e-5:
+        raise ValueError(f'YingMusic-SVC {role} must contain audible audio')
+    return info
+
+
+def validate_reference(reference):
+    ref_info = _audio_info(reference, 'reference')
+    if ref_info['frames'] > 25 * 44100:
+        raise ValueError('YingMusic-SVC reference exceeds 25 seconds; select an explicit window in stage 00')
+    return ref_info
 
 
 def validate_audio(source, reference):
-    source_info, ref_info = inspect_audio(source), inspect_audio(reference)
-    for role, info in [('source', source_info), ('reference', ref_info)]:
-        if info['sample_rate'] != 44100 or info['channels'] != 1:
-            raise ValueError(f'YingMusic-SVC {role} must be 44.1 kHz mono')
-        if info['duration_s'] < 1 or info['rms'] < 1e-5:
-            raise ValueError(f'YingMusic-SVC {role} must contain audible audio')
-    if ref_info['frames'] > 25 * 44100:
-        raise ValueError('YingMusic-SVC reference exceeds 25 seconds; select an explicit window in stage 00')
-    return source_info, ref_info
+    return _audio_info(source, 'source'), validate_reference(reference)
 
 
 def validate_output(source_info, converted):

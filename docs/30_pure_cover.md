@@ -33,6 +33,7 @@ flowchart TD
   Route -->|Other routes| Split["Split lead and backing with LeadDuo"]
   Total --> Key["Shift all stems together if needed"]
   Split --> Key
+  LoRA["YingMusic LoRA weights and reference"] -.-> VC
   Key --> VC["05 Convert selected vocals"]
   VC --> Mix["06 Align and mix with accompaniment and retained parts"]
   Mix -->|Batch| Files["MP3 files and TSV report"]
@@ -52,7 +53,7 @@ Stage numbers refer to the modular launcher. The batch script uses the same rout
 | [01](../scripts/01_source_score/README.md) | SheetSage2 writes `score.abc` and melody events on the original timeline. |
 | [02](../scripts/02_pitch_adaptation/README.md) | Keep the key, select it automatically or set a semitone shift. For `auto` or a nonzero shift, analyze the original vocals and reference. Read `applied_semitones` in `transposition.json`. |
 | [04](../scripts/04_vocal_separation/README.md) | Reuse the stems from 02 or separate with BS-RoFormer. If needed, split the vocals with LeadDuo. Apply the same shift to every track, including retained vocals. Verify `stem_plan.json`. |
-| [05](../scripts/05_voice_conversion/README.md) | Convert only the voices selected below. There is no second pitch shift. See `converted.wav` and, for two independent parts, `secondary/converted.wav`. |
+| [05](../scripts/05_voice_conversion/README.md) | Optional [YingMusic LoRA](yingmusic_lora.md) uses the task reference and exported weights. Convert only the voices selected below. There is no second pitch shift. See `converted.wav` and, for two independent parts, `secondary/converted.wav`. |
 | [06](../scripts/06_mix/README.md) | Align converted tracks, match levels, add retained parts and limit peaks. Check `final.wav`, `final.mp3` and `mix.json`. |
 | [07](../scripts/07_stem_separation/README.md)–[09](../scripts/09_stem_midi/README.md) | Optional review produces aligned stems (07), the final score ([08](../scripts/08_final_score/README.md)) and stem MIDI (09). |
 | [10](../scripts/10_evaluation/README.md)–[11](../scripts/11_delivery/README.md) | Evaluate the mix in `evaluation.json` (10), check and publish `deliverables/` locally (11). [Continue after 06](../USAGE.md) with or without review. |

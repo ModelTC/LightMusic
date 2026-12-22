@@ -24,6 +24,8 @@ def load_engines(cfg, stack):
         from music_cover.backends import rvc as backend
         stack.enter_context(backend.runtime())
         option = 'index'
+    elif cfg['backend'] == 'yingmusic_svc':
+        from . import yingmusic as backend
     else:
         from music_cover.backends import so_vits_svc as backend
         workspace = stack.enter_context(tempfile.TemporaryDirectory(prefix='lm_runtime_'))
@@ -31,6 +33,9 @@ def load_engines(cfg, stack):
         option = 'speaker'
 
     def load(voice):
+        if cfg['backend'] == 'yingmusic_svc':
+            work = stack.enter_context(tempfile.TemporaryDirectory(prefix='lm_yingmusic_'))
+            return backend.Converter(voice, Path(work)), voice
         spec = json.loads(Path(voice['config']).read_text())
         model = backend.Converter(Path(voice['model']), spec, voice[option])
         return model, voice
@@ -125,7 +130,8 @@ def render(engines, cfg, job, folder, work):
         converted[role] = out
         reports[role] = dict(source_sha256=digest(sources[role]), converted_sha256=digest(out),
                              model=settings['model'], hashes=settings['hashes'], speaker=settings['speaker'],
-                             settings=settings['settings'], inference_s=info['wall_seconds'])
+                             settings=settings['settings'], inference_s=info['wall_seconds'],
+                             **info.get('details', {}))
     mix = mix_routed(work/'original.wav', sources, converted, work, mp3_bitrate_kbps=320)
     silent = 'source_or_converted_vocal_effectively_silent'
     # A silent second stem should not drop an otherwise valid converted lead.

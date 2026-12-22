@@ -22,13 +22,49 @@ class YingMusicContracts(unittest.TestCase):
             self.assertEqual((p['semitones'], p['auto_f0'], p['candidate_count']), (0, False, 1))
         self.assertEqual(voice_conversion.params({'steps': 30, 'seed': 42}, {})['steps'], 30)
 
-    def test_no_training_or_private_backend_settings(self):
+    def test_reject_incomplete_lora_and_incompatible_settings(self):
         for override in ({'mode': 'lora'}, {'mode': 'finetuned'}, {'svc': {'pitch': 2}}, {'reference_policy': 'profile'}):
             with self.subTest(override=override), self.assertRaises(ValueError):
                 voice_conversion.params({'steps': 30, 'seed': 42}, {'backend': 'yingmusic_svc', **override})
         c = merge_voice_config({'backend': 'rvc', 'rvc': {'pitch': 3}, 'voice_profile': 'old'}, {'backend': 'yingmusic_svc'})
         self.assertEqual(c['rvc'], {})
         self.assertIsNone(c['voice_profile'])
+
+    def test_lora_routes_through_yingmusic_with_task_reference(self):
+        request = dict(steps=30, seed=0, vocal_mode='both', both_strategy='joint')
+        config = dict(backend='yingmusic_svc', mode='lora', voice_profile='adapter.pt')
+        seed_voice = dict(backend='seed_vc', mode='lora', reference_policy='profile')
+        switched = merge_voice_config(seed_voice, config)
+        self.assertEqual(switched['reference_policy'], 'task')
+        params = voice_conversion.params(request, switched)
+        self.assertEqual(voice_conversion.backends(request, config), ['yingmusic_svc'])
+        self.assertEqual((params['steps'], params['candidate_seeds']), (100, [0]))
+        with tempfile.TemporaryDirectory() as folder, patch.object(voice_conversion, 'decode'):
+            root = Path(folder)
+            for name in (yingmusic.CHECKPOINT, yingmusic.CONFIG, 'adapter.pt'):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            calls = []
+            ctx = SimpleNamespace(root=root, request=request, config={voice_conversion.ID: config},
+                                  output=lambda stage, key: root / key, execute=lambda *args: calls.append(args))
+            inputs = voice_conversion.inputs(ctx)
+            self.assertEqual(inputs['reference'], root / 'reference')
+            self.assertEqual(inputs['profile'], root.resolve() / 'adapter.pt')
+            result = voice_conversion.run(ctx, root, inputs, params)
+            call, = calls
+            self.assertEqual(call[1], 'convert_yingmusic')
+            self.assertEqual(call[call.index('--voice-profile') + 1], inputs['profile'])
+            self.assertEqual(call[call.index('--voice-mode') + 1], 'lora')
+            self.assertNotIn('candidate_report', result)
+            with self.assertRaises(FileNotFoundError):
+                yingmusic.resolve_voice('lora', 'missing.pt', root)
+        with self.assertRaisesRegex(ValueError, 'Seed-VC'):
+            voice_conversion.params(request, dict(config, reference_policy='profile'))
+        with self.assertRaisesRegex(ValueError, 'zero_shot'):
+            voice_conversion.backends(dict(request, device='mps'), config)
+        with self.assertRaisesRegex(ValueError, 'voice-mode lora'):
+            merge_voice_config(dict(config, mode='zero_shot'), {'voice_profile': 'adapter.pt'})
 
     def test_existing_base_interpreter_and_isolated_operation(self):
         root = Path('/project')

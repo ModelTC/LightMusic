@@ -47,7 +47,8 @@ def main():
     output = base+'/output/'+a.backend
     params = ['python3','batch_voice_convert.py','--input_dir',base+'/input',
               '--output_dir',output,'--backend',a.backend,'--gpu',str(a.gpu)]
-    for key in ('model_path', *MODEL_PATHS, 'index_path', 'speaker', 'vocal-mode', 'both-strategy',
+    for key in ('model_path', *MODEL_PATHS, 'yingmusic-reference', 'yingmusic-adapter',
+                'index_path', 'speaker', 'vocal-mode', 'both-strategy',
                 'transpose', 'range-reference', 'backing-model', 'backing-config', 'backing-index', 'backing-speaker'):
         value = getattr(a,key.replace('-', '_'))
         if value is not None:
