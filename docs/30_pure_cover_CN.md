@@ -33,6 +33,7 @@ flowchart TD
   Route -->|其他模式| Split["用 LeadDuo 拆分主唱和伴唱"]
   Total --> Key["如需移调，同步调整所有轨道"]
   Split --> Key
+  LoRA["YingMusic LoRA 权重与参考音频"] -.-> VC
   Key --> VC["05 转换选定声部的音色"]
   VC --> Mix["06 对齐并混入原伴奏与保留声部"]
   Mix -->|批量| Files["MP3 和 TSV 报告"]
@@ -52,7 +53,7 @@ flowchart TD
 | [01](../scripts/01_source_score/README_CN.md) | SheetSage2 在原曲时间轴生成 `score.abc` 和旋律事件。 |
 | [02](../scripts/02_pitch_adaptation/README_CN.md) | 保留原调、自动选调或手动指定半音。自动或非零手动移调会分析原曲人声与参考。查看 `transposition.json` 的 `applied_semitones`。 |
 | [04](../scripts/04_vocal_separation/README_CN.md) | 复用 02 的分轨，或用 BS-RoFormer 分离。需要单独处理声部时用 LeadDuo 拆分主伴唱。所有轨道同时移调，包括保留音色的声部。核对 `stem_plan.json`。 |
-| [05](../scripts/05_voice_conversion/README_CN.md) | 只转换下表指定的声部，不重复移调。查看 `converted.wav`。两轨分别换声时还有 `secondary/converted.wav`。 |
+| [05](../scripts/05_voice_conversion/README_CN.md) | 可选 [YingMusic LoRA](yingmusic_lora_CN.md)，使用任务参考和导出的权重。只转换下表指定的声部，不重复移调。查看 `converted.wav`。两轨分别换声时还有 `secondary/converted.wav`。 |
 | [06](../scripts/06_mix/README_CN.md) | 对齐换声轨、匹配电平、混入保留声部并控制峰值。查看 `final.wav`、`final.mp3` 和 `mix.json`。 |
 | [07](../scripts/07_stem_separation/README_CN.md)–[09](../scripts/09_stem_midi/README_CN.md) | 可选评审生成对齐分轨（07）、成品乐谱（[08](../scripts/08_final_score/README_CN.md)）和分轨 MIDI（09）。 |
 | [10](../scripts/10_evaluation/README_CN.md)–[11](../scripts/11_delivery/README_CN.md) | 10 评估混音并写入 `evaluation.json`，11 核验并输出本地 `deliverables/`。[从 06 继续执行](../USAGE_CN.md)时可选择是否评审。 |

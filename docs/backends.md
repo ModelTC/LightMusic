@@ -50,10 +50,11 @@ bash scripts/run_baseline.sh --config configs/local/song.yaml --run runs/song_yi
 
 ## Use a trained voice
 
-Use CUDA and the complete [exported bundle](training.md) with its matching assets. Pass the `voice.json` path to `--voice-profile`. A task reference is still required. For RVC, so-vits-svc and Fish, the profile supplies the singing voice. The task reference supports pitch analysis and candidate evaluation.
+Use CUDA and the complete [exported bundle](training.md) with its matching assets. Point `--voice-profile` to the YingMusic LoRA export or, for other backends, to `voice.json`. A task reference is still required. For RVC, so-vits-svc and Fish, the profile supplies the singing voice. The task reference supports pitch analysis and candidate evaluation.
 
 | Backend | `--voice-mode` | What to set |
 |---|---|---|
+| `yingmusic_svc` | `lora` | Load [`adapter.pt` or merged `model.pt`](yingmusic_lora.md) with the pinned base. The task reference conditions a single 100-step conversion. |
 | `rvc` | `finetuned` | [RVC v2](../configs/rvc_assets.lock.json) uses 48 kHz synthesis and RMVPE. Keep the matching index and manifest. `rvc.index_rate` defaults to 0.5, `rvc.protect` to 0.33. |
 | `so_vits_svc` | `finetuned` | [so-vits-svc 4.1](../configs/so_vits_svc_assets.lock.json) uses ContentVec and RMVPE. Use one candidate. `svc.noise_scale` defaults to 0.4. |
 | `fish_diffusion` | `finetuned` | [Fish Diffusion](../configs/fish_diffusion_assets.lock.json) uses ContentVec, Parselmouth and NSF-HiFiGAN. Its preset uses `fish.noise_predictor: plms` and `fish.sampler_interval: 10`. |
@@ -92,5 +93,5 @@ To compare another zero-shot backend, create a fresh fork and replace `--config 
 ## Read the results
 
 - Find the successful attempt in `stage_state.json`. Stage 05 writes `converted.wav` and `conversion.json`. For separate voices check `secondary/` as well. A silent backing track is recorded as `silent_backing` in a dual pass. A backing-only run needs audible backing.
-- For trained voices, inspect `candidates.json`. When comparing seeds, set matching counts and distinct seeds, e.g. `--voice-candidates 3 --voice-candidate-seeds 42 43 44` for RVC. The top eligible ECAPA score determines `recommended_id`. If no candidate qualifies, `selected_id` may still point to audio for listening, marked `review_required`.
+- For YingMusic LoRA, check the step and weight hashes in `conversion.json`. For other trained voices, inspect `candidates.json`. When comparing seeds, set matching counts and distinct seeds, e.g. `--voice-candidates 3 --voice-candidate-seeds 42 43 44` for RVC. The top eligible ECAPA score determines `recommended_id`. If no candidate qualifies, `selected_id` may still point to audio for listening, marked `review_required`.
 - Compare dry vocals on identical windows, with the same pitch policy and seed. Report voiced-frame coverage alongside F0 errors. ECAPA similarity cannot establish identity or naturalness. Listen for consonants, sustained notes and backing leakage. Stage 06 adjusts gain per output, so use equal stem gains and a shared master gain for a level-controlled comparison.

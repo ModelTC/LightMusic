@@ -2,6 +2,8 @@
 
 [English](training.md) · **简体中文** · [文档索引](README_CN.md) · [选择后端](backends_CN.md)
 
+**[YingMusic-SVC LoRA](yingmusic_lora_CN.md)** 有独立的特征提取、训练和导出步骤，直接从干声切片开始。下文介绍使用 `voice.json` 音色包的其他方案。
+
 训练独立于歌曲流程。已有 `voice.json` 音色包或只有一段短参考音频时，可直接查看[换声指南](backends_CN.md)。以下训练脚本使用 [CUDA 环境](setup_CN.md)。在项目根目录用 Bash 执行。
 
 | 目标 | `scripts/05_voice_conversion/` 下的训练目录 | `models/voices/<voice_id>/` 下的导出目录 |
@@ -77,7 +79,7 @@ bash scripts/voice_data/separate/run.sh \
 
 剔除对唱、削波、混响过重或伴奏残留明显的录音。恢复同一批分离任务可加 `--resume`，若更换录音范围请使用新输出目录。训练数据来自目标歌手的录音，04 人声供评估窗口使用。
 
-**RVC、so-vits-svc、Fish 和 LoRA** 可共用一份切片数据。有匹配的划分清单和 WAV 时可跳过此步。**Seed-VC 全量微调**直接使用分离后的录音，跳至第 3 节。
+**RVC、so-vits-svc、Fish 和 Seed-VC LoRA** 可共用一份切片数据。有匹配的划分清单和 WAV 时可跳过此步。**Seed-VC 全量微调**直接使用分离后的录音，跳至第 3 节。
 
 ```bash
 bash scripts/voice_data/create_config/run.sh \
@@ -175,7 +177,7 @@ done
 
 续训时单独执行训练步骤，加 `--resume --max-steps 8000`，其中 8000 是新的**累计步数**。保留原代码、训练标识、数据和含优化器状态的检查点。续训后重新验证，导出时用新版本目录保留已有成果。
 
-### 导入已有 LoRA 实验
+### 导入已有 Seed-VC LoRA 实验
 
 先执行 `00_prepare`，再以 `01_train` 加 `--import-run <目录>` 导入已有实验。目录需包含 `adapter.pth`、`training.json`、`training_audit.json` 和 `inputs.json`，且与底模、数据和参考一致。核对 `training_performed: false` 后，执行验证和导出。导入与 `--resume` 互斥，导出的适配器也不含续训所需的优化器状态。
 

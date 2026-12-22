@@ -12,6 +12,7 @@ Keep the audio, seed, reference crop and checkpoints fixed across comparisons. I
 | Original arrangement, fixed nonzero shift | Stage 03 is absent. The separated tracks share one shift. The mix retains the original duration. |
 | Generated arrangement, automatic shift | Inspect the decision in 02 and any truncation in 03. Compare output timing with the generated audio. |
 | Two converted voices | Check the two profile hashes, converted tracks and post-gain stems. An active backing part should be audible. |
+| [YingMusic LoRA](docs/yingmusic_lora.md) | Resume a short run. Check that the next update advances the step. Compare decoded dry vocals from `adapter.pt` and `model.pt` at that same step, then repeat without weights to check zero-shot. |
 | Batch mode | Confirm one output per input and requested backend. Check the TSV and resume behavior after a setting changes. |
 | Final delivery | Decode WAV and MP3. Verify the bundle, links and stem reconstruction. Listen for missing phrases and balance. |
 

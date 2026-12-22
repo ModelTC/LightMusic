@@ -4,6 +4,7 @@
 
 ## 尚未发布
 
+- [YingMusic-SVC LoRA](docs/yingmusic_lora_CN.md) 支持特征提取、CUDA 训练与续训。两种导出格式均可用于单曲和批量推理。
 - [纯翻唱](docs/30_pure_cover_CN.md)和[主翻唱](docs/31_style_cover_CN.md)均支持可选移调、只换主唱或伴唱、整轨换声和分轨双音色。[批量入口](README_batch_CN.md)可处理整个歌曲目录。
 - Apple Silicon 新增原生 MPS 环境，支持 Seed-VC V1 和 YingMusic-SVC 零样本推理。CUDA 还支持 SoulX-Singer-SVC 与 Vevo2 FM-only。
 - RVC 与 so-vits-svc 共用环境预检。批量音高提取显式传入设备。文档统一为英中双语。

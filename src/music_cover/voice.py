@@ -15,11 +15,14 @@ def merge_voice_config(current, overrides):
     """Keep resume settings, but never inherit another backend's private preset."""
     merged = dict(current)
     if overrides.get('backend', current.get('backend')) != current.get('backend'):
-        merged.update(voice_profile=None, svc={}, rvc={}, fish={}, candidate_seeds=None,
+        merged.update(voice_profile=None, reference_policy='task', svc={}, rvc={}, fish={}, candidate_seeds=None,
                       candidate_count=1 if overrides['backend'] in {'so_vits_svc', 'fish_diffusion'} else 3)
     if overrides.get('mode', current.get('mode')) != current.get('mode'):
         merged['reference_policy'] = 'task'
     merged.update(overrides)
+    if (merged.get('backend') == 'yingmusic_svc' and overrides.get('voice_profile')
+            and merged.get('mode', 'zero_shot') == 'zero_shot'):
+        raise ValueError('YingMusic --voice-profile requires --voice-mode lora')
     return merged
 
 

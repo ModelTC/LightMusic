@@ -2,7 +2,7 @@
 
 [English](README_batch.md) · **简体中文** · [首页](README_CN.md) · [流程图](docs/30_pure_cover_CN.md)
 
-在[已部署的 Linux / CUDA 服务器](docs/setup_CN.md)上使用 RVC 或 so-vits-svc 权重。脚本保留原编曲，无需歌词，跳过转谱和重新编曲，输出 48 kHz 双声道、320 kbps MP3。
+在[已部署的 Linux / CUDA 服务器](docs/setup_CN.md)上使用 RVC、so-vits-svc 或 YingMusic-SVC。脚本保留原编曲，无需歌词，跳过转谱和重新编曲，输出 48 kHz 双声道、320 kbps MP3。
 
 ## 试跑一个目录
 
@@ -22,9 +22,26 @@ python3 batch_voice_convert.py --input_dir data/batch/originals \
 |---|---|
 | `--backend rvc` | RVC v2 48 kHz 权重、匹配的 JSON 和 `added.index` 或权重同名 `.index`。用 `--rvc_config`、`--index_path` 指定文件，或用 `--no_index` 关闭检索。 |
 | `--backend svc` | so-vits-svc 4.1 权重和匹配的 JSON。可用 `--svc_config` 指定配置。多音色模型需用 `--speaker` 选择音色。 |
-| `--backend both` | 将 `--model_path` 换为 `--rvc_model` 和 `--svc_model`。只分离一次，分别输出到 `01_RVC/` 和 `02_so-vits-svc/`。 |
+| `--backend yingmusic_svc` | 安装官方模型资源，用 `--yingmusic-reference` 指定一段 1–25 秒、44.1 kHz 的单声道音色参考。 |
+| `--backend both` | 分别用 `--rvc_model` 和 `--svc_model` 指定权重。只分离一次，分别输出到 `01_RVC/` 和 `02_so-vits-svc/`。 |
 
-脚本在权重同目录查找 `model_config.json` 或 `config.json`。权重位于 `checkpoints/` 或 `weights/` 时还会查找上一级。RVC 索引也按此规则查找。
+对于 RVC 和 so-vits-svc，脚本在权重同目录查找 `model_config.json` 或 `config.json`。权重位于 `checkpoints/` 或 `weights/` 时还会查找上一级。RVC 索引也按此规则查找。
+
+## YingMusic-SVC LoRA 与零样本推理
+
+下面用[训练好的 LoRA 适配器](docs/yingmusic_lora_CN.md)给总人声统一换声，保持原调。混音后的 MP3 和换声后的干声 WAV 分开保存。
+
+```bash
+python3 batch_voice_convert.py --input-dir data/batch/originals \
+  --output-dir outputs/voice_conversion/ying --audit_dir runs/yingmusic/dry \
+  --backend yingmusic_svc --yingmusic-reference data/raw/references/lead/voice.wav \
+  --yingmusic-adapter runs/yingmusic/lora/exports/step_002000/adapter.pt \
+  --vocal-mode both --both-strategy joint --transpose 0 --gpu 0
+```
+
+使用合并权重时，将适配器参数换成 `--model-path runs/yingmusic/lora/exports/step_002000/model.pt`。两个参数互斥。零样本推理时省略这两个参数。对比不同版本时，请保留相同的 `--yingmusic-reference`，并为各版本分别指定成品和干声目录。`--range-reference` 仅用于自动移调。
+
+选择 `--both-strategy separate` 后，可用 `--backing-model` 为伴唱指定另一份合并后的 LoRA 权重。主伴唱共用音色参考。每首歌的 `.lm/` 报告记录参考音频与权重的哈希、训练步数，以及尾部补齐或裁剪的采样点数，最多 1,024 个。
 
 ## 双音色与自动选调
 
@@ -56,7 +73,7 @@ python3 batch_voice_convert.py --input_dir data/batch/originals --stage convert 
 
 ## 可选的 SSH 客户端
 
-macOS 或 Linux 需 Python 3.9+、SSH 和 rsync。GPU 服务器也需要 rsync。输入与输出目录位于本地，仓库、任务目录、权重和参考音频路径均位于服务器。
+macOS 或 Linux 需 Python 3.9+、SSH 和 rsync。GPU 服务器也需要 rsync。输入与输出目录位于本地。SSH 客户端会转发 YingMusic 音色参考和权重参数。仓库、任务目录、模型、音色参考和 LoRA 权重请填写服务器上的路径。如需保留干声 WAV，请直接在服务器上运行 `batch_voice_convert.py` 并指定 `--audit_dir`。
 
 ```bash
 python3 batch_remote.py --host user@gpu-host --port 22 --repo /srv/LightMusic \

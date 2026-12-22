@@ -10,4 +10,6 @@ bash scripts/05_voice_conversion/run.sh --run runs/my_cover --voice-backend seed
 
 See [backend options](../../docs/backends.md). With `both` and `separate`, add `--backing-reference` for a second zero-shot voice or `--backing-voice-profile` for a trained one. Both voices share the backend and mode.
 
+For [YingMusic LoRA](../../docs/yingmusic_lora.md), keep the task reference and pass `--voice-backend yingmusic_svc --voice-mode lora --voice-profile runs/yingmusic/lora/exports/step_002000/adapter.pt`.
+
 Check `converted.wav` and `conversion.json`. For two separate parts, the second result is under `secondary/`. Silent backing is marked `silent_backing` in this case. Backing-only conversion requires audible backing.

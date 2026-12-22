@@ -28,8 +28,6 @@ jobs:
         run: python scripts/check_release.py --tracked
       - name: CPU LoRA workflow contracts
         run: python -m unittest discover -s tests -p 'test_lora*.py' -v
-      - name: CPU YingMusic routing and audio contracts
-        run: python -m unittest discover -s tests -p 'test_yingmusic.py' -v
       - name: CPU SoulX routing and audio contracts
         run: python -m unittest discover -s tests -p 'test_soulx.py' -v
       - name: CPU Vevo2 routing and timeline contracts
@@ -41,6 +39,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg rubberband-cli
           python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.8.0'
+      - name: CPU YingMusic routing, LoRA training and inference
+        env:
+          PYTHONPATH: src:tests:.
+        run: python -m unittest discover -s tests -p 'test_yingmusic*.py' -v
       - name: Lead separation, mix delivery and training input contracts
         env:
           PYTHONPATH: src:tests

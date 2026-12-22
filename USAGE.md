@@ -64,7 +64,8 @@ Choose one `--voice-backend` and one `--voice-mode` for stage 05. Prepare the co
 | Backend | Modes | Voice input |
 |---|---|---|
 | `seed_vc` (V1) | `zero_shot`, `finetuned`, `lora` | Reference, plus a profile for trained modes |
-| `yingmusic_svc`, `soulx_singer_svc`, `vevo2` (FM-only) | `zero_shot` | Reference |
+| [`yingmusic_svc`](docs/yingmusic_lora.md) | `zero_shot`, `lora` | Reference plus `--voice-profile adapter.pt` or `model.pt` for LoRA on CUDA |
+| `soulx_singer_svc`, `vevo2` (FM-only) | `zero_shot` | Reference |
 | `rvc`, `so_vits_svc`, `fish_diffusion` | `finetuned` | Exported singer profile |
 
 ```bash
@@ -73,7 +74,7 @@ bash scripts/run_baseline.sh --config configs/local/my_cover.yaml \
   --voice-mode finetuned --voice-candidates 1 --voice-profile models/voices/lead/voice.json
 ```
 
-This CUDA example requires a matching [exported profile](docs/training.md). so-vits-svc requires one candidate. For LoRA the task reference must match the profile reference unless you explicitly select `--voice-reference-policy profile`. `--steps` applies to Seed-VC. The other zero-shot backends use fixed presets.
+This CUDA example requires a matching [exported profile](docs/training.md). so-vits-svc requires one candidate. For Seed-VC LoRA the task reference must match the profile reference unless you explicitly select `--voice-reference-policy profile`. `--steps` applies to Seed-VC. The other zero-shot backends use fixed presets.
 
 ## 5. Listen, resume or compare
 

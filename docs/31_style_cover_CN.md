@@ -52,6 +52,9 @@ flowchart TD
   Route -->|其他模式| Duo["04 用 LeadDuo 拆分主伴唱"]
   Duo -->|lead 或 backing| Single["05 只换一轨，保留另一轨"]
   Duo -->|both + separate| Dual["05 主伴唱分别换声"]
+  LoRA["YingMusic LoRA 权重与参考音频"] -.-> Joint
+  LoRA -.-> Single
+  LoRA -.-> Dual
   Joint --> Mix["06 对齐并混入新伴奏"]
   Single --> Mix
   Dual --> Mix
@@ -73,7 +76,7 @@ flowchart TD
 | [02](../scripts/02_pitch_adaptation/README_CN.md) | 按选定调性生成 `score_transposed.abc`。检查 `transposition.json`。使用 `auto` 时，若歌唱音域依据不足，即使推荐值非零，实际值 `applied_semitones` 也可能为 0。 |
 | [03](../scripts/03_style_generation/README_CN.md) | YuE2 生成 `generated/audio.flac`。在这里确认歌词、段落和伴唱。若缺少伴唱，试着修改曲风提示或随机种子。 |
 | [04](../scripts/04_vocal_separation/README_CN.md) | 用 BS-RoFormer 提取新伴奏和总人声。需独立处理声部时再用 LeadDuo 拆分。新编曲已包含目标调性。 |
-| [05](../scripts/05_voice_conversion/README_CN.md) | 转换选中声部，不再次移调。分别换声时对比 `converted.wav` 和 `secondary/converted.wav`，核对两份 `conversion.json`。 |
+| [05](../scripts/05_voice_conversion/README_CN.md) | 可选 [YingMusic LoRA](yingmusic_lora_CN.md)，使用任务参考和导出的权重。转换选中声部，不再次移调。分别换声时对比 `converted.wav` 和 `secondary/converted.wav`，核对两份 `conversion.json`。 |
 | [06](../scripts/06_mix/README_CN.md) | 对齐时间、匹配增益、混音并控制峰值。检查 `final.wav`、`final.mp3` 和 `mix.json`。只需试听可用 `--until 06_mix`。 |
 | [07](../scripts/07_stem_separation/README_CN.md) | 整理对齐的评审分轨和 `stems.json`。统一换声没有独立的伴唱演唱轨。 |
 | [08](../scripts/08_final_score/README_CN.md) | 将最终混音转写为成品乐谱和 `chords.mid`。 |

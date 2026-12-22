@@ -9,7 +9,7 @@
 | 先换编曲风格再换声 | [主翻唱流程图和节点](31_style_cover_CN.md) |
 | 一次处理整个文件夹 | [批量转换](../README_batch_CN.md) |
 | 部署 CUDA 或 Apple Silicon | [环境和权重](setup_CN.md) |
-| 选择或创建音色 | [后端](backends_CN.md) · [训练和导出](training_CN.md) |
+| 选择或创建音色 | [后端](backends_CN.md) · [训练和导出](training_CN.md) · [YingMusic LoRA](yingmusic_lora_CN.md) |
 | 查看移调、续跑或验收 | [运行与排查](operations_CN.md) |
 
 [scripts](../scripts/) 下每个阶段的启动脚本旁都有简要说明。试听可执行到 [06 混音](../scripts/06_mix/README_CN.md)，需要经过校验的交付包就执行到 [11 交付](../scripts/11_delivery/README_CN.md)。

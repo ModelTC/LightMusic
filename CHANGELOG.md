@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- [YingMusic-SVC LoRA](docs/yingmusic_lora.md) adds feature extraction, resumable CUDA training and single-song or batch inference with either export format.
 - Both [voice-only](docs/30_pure_cover.md) and [restyled](docs/31_style_cover.md) covers support optional transposition, lead-only or backing-only conversion, combined vocals and separate voices. The [batch tool](README_batch.md) accepts folders of songs.
 - Apple Silicon adds a native MPS runtime for Seed-VC V1 and YingMusic-SVC zero-shot inference. CUDA also supports SoulX-Singer-SVC and Vevo2 FM-only.
 - RVC and so-vits-svc share environment checks. Batch pitch extraction passes its device explicitly. Documentation is paired in English and Chinese.

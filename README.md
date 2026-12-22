@@ -8,7 +8,7 @@ LightMusic converts singing voices, with or without a new arrangement. Choose a 
 |---|---|---|
 | Keep the original performance and accompaniment | `--arrangement original` | [Voice-only workflow and diagram](docs/30_pure_cover.md) |
 | Generate a new arrangement with YuE2 and change its vocals | `--arrangement generated` | [Restyling workflow and diagram](docs/31_style_cover.md) |
-| Convert a folder with RVC or so-vits-svc, without lyrics | `batch_voice_convert.py` | [Batch conversion on CUDA](README_batch.md) |
+| Convert a folder with RVC, so-vits-svc or YingMusic-SVC without lyrics | `batch_voice_convert.py` | [Batch conversion on CUDA](README_batch.md) |
 
 ## First song
 
@@ -38,5 +38,6 @@ Use a fresh `--run` path for comparisons. New tasks convert the combined vocals 
 - **Lead only** or **backing only** — use `--vocal-mode lead` or `--vocal-mode backing`.
 - **Two voices** — use `--vocal-mode both --both-strategy separate` and supply `--backing-reference` for a second zero-shot voice. Trained voices use exported profiles.
 - **Automatic key** — use `--transpose auto` with a singing range reference configured as described in [Usage](USAGE.md). Check `applied_semitones` in stage 02.
+- **[YingMusic-SVC LoRA](docs/yingmusic_lora.md)** — prepare clean clips, train an adapter and use it for a song or folder on CUDA.
 
 See [Usage](USAGE.md) for templates, seven backends, pitch settings and recovery. See [training](docs/training.md) for exported voices and the [documentation index](docs/README.md) for more guides.
